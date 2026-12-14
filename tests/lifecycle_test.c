@@ -15,7 +15,7 @@
 #define TPM(x) do { int r = (x); if (r) { fprintf(stderr,"%s: %x %s\n",#x,r,TPM2_GetRCString(r)); return 1; } } while (0)
 
 enum phase { CREATE, RELOAD, INVALIDATED };
-static int test_root;
+static int test_signature, test_csr;
 
 static int exercise(enum phase phase, WOLFTPM2_KEYBLOB *blob, byte auth[64])
 {
@@ -47,19 +47,23 @@ static int exercise(enum phase phase, WOLFTPM2_KEYBLOB *blob, byte auth[64])
     else {
         TPM(rc);
         CHECK(blob->pub.publicArea.unique.mldsa.size == 1312);
-        if (test_root && phase == RELOAD) {
+        if (test_signature && phase == RELOAD) {
             byte der[8192];
             WOLFTPM2_KEY *key = (WOLFTPM2_KEY *)blob;
-            int n = pqc_root_der(&dev, key, der, sizeof(der));
+            int (*generate)(WOLFTPM2_DEV *, WOLFTPM2_KEY *, byte *, word32) =
+                test_csr ? pqc_csr_der : pqc_root_der;
+            int (*verify)(const WOLFTPM2_KEY *, const byte *, word32) =
+                test_csr ? pqc_verify_csr : pqc_verify_root;
+            int n = generate(&dev, key, der, sizeof(der));
             CHECK(n > 0);
-            printf("Verified TPM root DER: %d bytes\n", n);
+            printf("Verified TPM %s DER: %d bytes\n", test_csr ? "CSR" : "root", n);
             key->pub.publicArea.unique.mldsa.buffer[0] ^= 1;
-            CHECK(pqc_verify_root(key, der, n) != 0);
+            CHECK(verify(key, der, n) != 0);
             key->pub.publicArea.unique.mldsa.buffer[0] ^= 1;
             der[n-1] ^= 1;
-            CHECK(pqc_verify_root(key, der, n) != 0);
+            CHECK(verify(key, der, n) != 0);
             TPM(wolfTPM2_UnloadHandle(&dev, &blob->handle));
-            CHECK(pqc_root_der(&dev, key, der, sizeof(der)) < 0);
+            CHECK(generate(&dev, key, der, sizeof(der)) < 0);
         }
         else
             TPM(wolfTPM2_UnloadHandle(&dev, &blob->handle));
@@ -111,7 +115,7 @@ static int run(const char *program, Fixture *fixture)
     fprintf(pidfile, "%ld\n", (long)foreign);
     CHECK(!fclose(pidfile));
     CHECK(!session(CREATE, fixture));
-    if (test_root) {
+    if (test_signature) {
         byte encoded[sizeof(WOLFTPM2_KEYBLOB) + 8];
         int size = wolfTPM2_GetKeyBlobAsBuffer(encoded, sizeof(encoded), &fixture->blob);
         CHECK(size > 0 && (size_t)size <= sizeof(encoded));
@@ -151,8 +155,9 @@ static int run(const char *program, Fixture *fixture)
 
 int main(int argc, char **argv)
 {
-    test_root = argc == 3;
-    CHECK((argc == 2 || test_root) && !pqc_claim());
+    test_signature = argc == 3;
+    test_csr = test_signature && !strcmp(argv[2], "csr");
+    CHECK((argc == 2 || test_signature) && !pqc_claim());
     Fixture *fixture = mmap(NULL, sizeof(*fixture), PROT_READ | PROT_WRITE,
         MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     CHECK(fixture != MAP_FAILED);

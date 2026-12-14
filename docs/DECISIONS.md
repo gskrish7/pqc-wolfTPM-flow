@@ -33,3 +33,11 @@ auth, so the child uses HKDF-SHA256 over parent then role bytes with empty
 salt and the role variable name as context. Changing either input prevents
 signing. Environment access by privileged or same-user processes remains
 a demo limitation. Restrict each process to required credentials.
+
+## M4 SAN support
+
+The pinned build provides WOLFSSL_IP_ALT_NAME but no individual CMake
+option for WOLFSSL_ALT_NAMES. Enable the latter for all compilation units
+and restore it after the generated options header in pqc/wolf_options.h
+for consumers. The Cert layout must agree across the library boundary.
+Use wc_SetAltNamesFromList with typed entries. Keep upstream sources intact.

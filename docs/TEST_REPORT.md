@@ -107,3 +107,14 @@ reset failed. Verified mode 0600 and unchanged blob inode on reuse.
 Independent OpenSSL verify -check_ss_sig on the actual persisted certificate
 passed after two CLI invocations. x509 reported ML-DSA-44, CA:TRUE and
 Certificate Sign. Temporary inputs were discarded and test artifacts cleaned.
+
+## M4 · 2026-12-14
+
+M4 passed 2/2. Isolated regression passed 8/8. Debug and Release passed 3/3
+each. Release emits an upstream unused variable warning in nanopb
+pb_decode.c:1808. No submodule edits. device_files exercised creation with
+no CA, restart, wrong/missing authorization, partial files, modified CSR and
+reset. csr_callback verified the exact signed request bytes, rejected a
+different public key, modified signature and unloaded TPM key. External
+openssl req -inform DER -verify -noout -text decoded a 3852-byte request
+with ML-DSA-44, CN=server-01, DNS localhost and IP 127.0.0.1.

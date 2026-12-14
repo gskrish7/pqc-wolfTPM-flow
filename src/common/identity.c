@@ -157,3 +157,23 @@ rollback:
     unlinkat(dir, blob_name, 0);
     return -1;
 }
+
+int pqc_prove_auth(PqcIdentity *id)
+{
+    WOLFTPM2_KEY *key = (WOLFTPM2_KEY *)&id->blob;
+    int rc = -1;
+    byte challenge[32], signature[2500];
+    int len = sizeof(signature);
+    TPM_HANDLE sequence = 0;
+    if (!wolfTPM2_GetRandom(&id->dev, challenge, sizeof(challenge)) &&
+        !wolfTPM2_SignSequenceStart(&id->dev, key, NULL, 0, &sequence) &&
+        !wolfTPM2_SignSequenceComplete(&id->dev, sequence, key, challenge,
+            sizeof(challenge), signature, &len))
+        rc = 0;
+    else if (sequence) {
+        WOLFTPM2_HANDLE h = {0};
+        h.hndl = sequence;
+        wolfTPM2_UnloadHandle(&id->dev, &h);
+    }
+    return rc;
+}

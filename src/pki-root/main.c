@@ -30,19 +30,7 @@ static int provision(int dir)
         /* A successful Load alone does not authenticate the child. */
         if (n > 0 && wc_DerToPem(der, n, canonical, sizeof(canonical), CERT_TYPE) == p &&
             !memcmp(pem, canonical, p) && !pqc_verify_root(key, der, n)) {
-            byte challenge[32], signature[2500];
-            int len = sizeof(signature);
-            TPM_HANDLE sequence = 0;
-            if (!wolfTPM2_GetRandom(&id.dev, challenge, sizeof(challenge)) &&
-                !wolfTPM2_SignSequenceStart(&id.dev, key, NULL, 0, &sequence) &&
-                !wolfTPM2_SignSequenceComplete(&id.dev, sequence, key, challenge,
-                    sizeof(challenge), signature, &len))
-                rc = 0;
-            else if (sequence) {
-                WOLFTPM2_HANDLE h = {0};
-                h.hndl = sequence;
-                wolfTPM2_UnloadHandle(&id.dev, &h);
-            }
+            rc = pqc_prove_auth(&id);
         }
     }
     pqc_identity_close(&id);

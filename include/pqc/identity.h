@@ -9,6 +9,7 @@ typedef struct {
 } PqcIdentity;
 
 int pqc_identity_open(PqcIdentity *id, const char *role_env, byte *encoded, int size);
+int pqc_prove_auth(PqcIdentity *id);
 void pqc_identity_close(PqcIdentity *id);
 int pqc_role_dir(const char *role);
 int pqc_read(int dir, const char *name, byte *data, size_t capacity);

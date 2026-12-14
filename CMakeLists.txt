@@ -38,6 +38,9 @@ if(POC_WITH_TPM)
         endif()
     endforeach()
 
+    # Cert and DNS_entry layouts must match across wolfSSL and callers.
+    set(WOLFSSL_IP_ALT_NAME yes CACHE BOOL "" FORCE)
+    add_compile_definitions(WOLFSSL_ALT_NAMES)
     # Give this project its own shared-memory TIS names. No global TPM or
     # simulator object is opened or cleared by the POC.
     string(SHA256 ipc "${POC_FWTPM_DIR}")
@@ -65,6 +68,10 @@ if(POC_WITH_TPM)
     set(WOLFSSL_BUILD_TESTS "no" CACHE STRING "" FORCE)
 
     add_subdirectory(external/wolfTPM "build/deps/wolfTPM" EXCLUDE_FROM_ALL)
+    # The pinned build has no standalone SAN generation switch. Its generated
+    # options header undefines the compile flag for consumers, so expose the
+    # same flag after options.h without editing the dependency tree.
+    target_compile_options(wolfssl INTERFACE "$<BUILD_INTERFACE:-include${CMAKE_SOURCE_DIR}/include/pqc/wolf_options.h>")
     # Prefer generated headers over stale in-source options from earlier builds.
     target_include_directories(wolftpm BEFORE PUBLIC "$<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/build/deps/wolfTPM>")
     target_include_directories(fwtpm_server BEFORE PRIVATE "${CMAKE_BINARY_DIR}/build/deps/wolfTPM")

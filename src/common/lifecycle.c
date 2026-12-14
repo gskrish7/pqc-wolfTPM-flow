@@ -68,6 +68,7 @@ int pqc_clean(void)
         {"pki-root", ".pending"},
         {"pki-root", "root-ca.crt.pem"}, {"pki-root", "root.blob"},
         {"enrollment-server", "listener.crt.pem"}, {"enrollment-server", "listener.blob"},
+        {"enrollment-client", ".pending"},
         {"enrollment-client", "device.csr.der"}, {"enrollment-client", "device.blob"},
         {"enrollment-client", "device.crt.pem"}, {"logs", "enrollment.log"}
     };

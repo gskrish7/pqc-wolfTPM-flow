@@ -22,6 +22,10 @@ static int invoke(const char *parent, const char *child)
             (parent && setenv("PQC_PARENT_AUTH", parent, 1)) ||
             (child && setenv(role, child, 1)))
             _exit(126);
+        if (!strcmp(role, "PQC_DEVICE_AUTH")) {
+            execl(app, app, "--csr-only", (char *)NULL);
+            _exit(127);
+        }
         execl(app, app, (char *)NULL);
         _exit(127);
     }

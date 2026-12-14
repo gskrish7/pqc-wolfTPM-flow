@@ -75,3 +75,12 @@ wolfTPM blob and public certificate are stored. A .pending entry stages
 the public file. A crash may leave a partial pair, which fails closed.
 The cleanup manifest also removes pki-root/.pending. Never use cleanup
 as a recovery action unless destroying the identity is intended.
+
+## M4 device proof
+
+With the supervisor running, pass PQC_PARENT_AUTH and PQC_DEVICE_AUTH to
+src/enrollment-client --csr-only. No CA or network is required. The device
+role uses enrollment-client/device.blob and device.csr.der. The same
+.pending staging rule applies. Existing credentials must authorize the
+reloaded key and its CSR must verify. The fixed profile requests server-01,
+DNS localhost and IPv4 loopback. No certificate is issued by this command.

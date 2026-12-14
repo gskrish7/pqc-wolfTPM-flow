@@ -20,6 +20,10 @@ if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
         AND POC_FWTPM_DIR STREQUAL "${CMAKE_BINARY_DIR}/state/fwtpm")
     add_executable(provision_test provision_test.c)
     target_link_libraries(provision_test PRIVATE pqc_common)
+    add_test(NAME device_files COMMAND provision_test "$<TARGET_FILE:enrollment-client>"
+        PQC_DEVICE_AUTH enrollment-client/device.blob enrollment-client/device.csr.der)
+    set_tests_properties(device_files PROPERTIES LABELS M4 RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
     add_test(NAME root_files COMMAND provision_test "$<TARGET_FILE:pki-root>"
         PQC_ROOT_AUTH pki-root/root.blob pki-root/root-ca.crt.pem)
     set_tests_properties(root_files PROPERTIES LABELS M3 RUN_SERIAL TRUE
@@ -28,6 +32,9 @@ if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
     target_link_libraries(lifecycle_test PRIVATE pqc_common)
     target_compile_options(lifecycle_test PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME lifecycle COMMAND lifecycle_test "$<TARGET_FILE:pqc-env>")
+    add_test(NAME csr_callback COMMAND lifecycle_test "$<TARGET_FILE:pqc-env>" csr)
+    set_tests_properties(csr_callback PROPERTIES LABELS M4 RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
     add_test(NAME root_callback COMMAND lifecycle_test "$<TARGET_FILE:pqc-env>" root)
     set_tests_properties(root_callback PROPERTIES LABELS M3 RUN_SERIAL TRUE
         WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
