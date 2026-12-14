@@ -23,6 +23,13 @@ Run each readiness probe and test client in a fresh process. The supervisor
 retains an exclusive directory lock and direct child ownership. Never use
 PID-file discovery to kill another process.
 
-Persistent authorization source is pending clarification for M3. M2 uses
-independent random parent and child authorization in volatile test memory.
-No default or persistent test secret.
+## M3 authorization · approved option A
+
+Supply distinct random 32-byte values as 64 lowercase hexadecimal characters
+via PQC_PARENT_AUTH and a role variable (PQC_ROOT_AUTH, PQC_DEVICE_AUTH or
+PQC_LISTENER_AUTH). No defaults or local secret files. The parent uses its
+decoded auth directly. A deterministic primary can be recreated with changed
+auth, so the child uses HKDF-SHA256 over parent then role bytes with empty
+salt and the role variable name as context. Changing either input prevents
+signing. Environment access by privileged or same-user processes remains
+a demo limitation. Restrict each process to required credentials.

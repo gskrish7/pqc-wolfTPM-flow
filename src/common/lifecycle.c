@@ -65,6 +65,7 @@ static int remove_file(int dir, const char *name)
 int pqc_clean(void)
 {
     static const struct { const char *role, *file; } files[] = {
+        {"pki-root", ".pending"},
         {"pki-root", "root-ca.crt.pem"}, {"pki-root", "root.blob"},
         {"enrollment-server", "listener.crt.pem"}, {"enrollment-server", "listener.blob"},
         {"enrollment-client", "device.csr.der"}, {"enrollment-client", "device.blob"},
@@ -142,7 +143,8 @@ int pqc_start(bool reset)
         return -1;
     if (child == 0) {
         umask(0077);
-        execl(POC_SERVER, POC_SERVER, (char *)NULL);
+        char *const clean_env[] = {NULL};
+        execle(POC_SERVER, POC_SERVER, (char *)NULL, clean_env);
         _exit(127);
     }
     for (int i = 0; i < 250; ++i) {

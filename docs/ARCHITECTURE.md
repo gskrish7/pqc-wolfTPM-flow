@@ -60,3 +60,18 @@ Unknown files stay intact. Reset separately removes fwtpm_nv.bin and its
 The server manages fwtpm.shm and per-directory semaphores. Reset destroys
 all simulator objects and seeds, invalidating external blobs. Use only a
 dedicated project directory owned by the current user. No PID file is read.
+
+## M3 root operation
+
+Start src/pqc-env --start in the configured binary tree in a separate
+terminal. Supply PQC_PARENT_AUTH and PQC_ROOT_AUTH as described in
+DECISIONS.md to src/pki-root. The first run creates the CA. Further runs
+verify the same canonical PEM and public key and require a live authorized
+sign operation. Preserve the same inputs outside the repository for reuse.
+No secret is passed to the simulator via its exec environment.
+
+The private role directory is mode 0700. Files are 0600. Only the protected
+wolfTPM blob and public certificate are stored. A .pending entry stages
+the public file. A crash may leave a partial pair, which fails closed.
+The cleanup manifest also removes pki-root/.pending. Never use cleanup
+as a recovery action unless destroying the identity is intended.

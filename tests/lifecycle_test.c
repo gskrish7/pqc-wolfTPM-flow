@@ -1,8 +1,10 @@
 #include "pqc/lifecycle.h"
+#include "pqc/root.h"
 #include <wolftpm/tpm2_wrap.h>
 #include <hal/tpm_io.h>
 #include <errno.h>
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
@@ -13,6 +15,7 @@
 #define TPM(x) do { int r = (x); if (r) { fprintf(stderr,"%s: %x %s\n",#x,r,TPM2_GetRCString(r)); return 1; } } while (0)
 
 enum phase { CREATE, RELOAD, INVALIDATED };
+static int test_root;
 
 static int exercise(enum phase phase, WOLFTPM2_KEYBLOB *blob, byte auth[64])
 {
@@ -44,7 +47,22 @@ static int exercise(enum phase phase, WOLFTPM2_KEYBLOB *blob, byte auth[64])
     else {
         TPM(rc);
         CHECK(blob->pub.publicArea.unique.mldsa.size == 1312);
-        TPM(wolfTPM2_UnloadHandle(&dev, &blob->handle));
+        if (test_root && phase == RELOAD) {
+            byte der[8192];
+            WOLFTPM2_KEY *key = (WOLFTPM2_KEY *)blob;
+            int n = pqc_root_der(&dev, key, der, sizeof(der));
+            CHECK(n > 0);
+            printf("Verified TPM root DER: %d bytes\n", n);
+            key->pub.publicArea.unique.mldsa.buffer[0] ^= 1;
+            CHECK(pqc_verify_root(key, der, n) != 0);
+            key->pub.publicArea.unique.mldsa.buffer[0] ^= 1;
+            der[n-1] ^= 1;
+            CHECK(pqc_verify_root(key, der, n) != 0);
+            TPM(wolfTPM2_UnloadHandle(&dev, &blob->handle));
+            CHECK(pqc_root_der(&dev, key, der, sizeof(der)) < 0);
+        }
+        else
+            TPM(wolfTPM2_UnloadHandle(&dev, &blob->handle));
     }
     TPM(wolfTPM2_UnloadHandle(&dev, &parent.handle));
     TPM(wolfTPM2_Cleanup_ex(&dev, 0));
@@ -93,6 +111,17 @@ static int run(const char *program, Fixture *fixture)
     fprintf(pidfile, "%ld\n", (long)foreign);
     CHECK(!fclose(pidfile));
     CHECK(!session(CREATE, fixture));
+    if (test_root) {
+        byte encoded[sizeof(WOLFTPM2_KEYBLOB) + 8];
+        int size = wolfTPM2_GetKeyBlobAsBuffer(encoded, sizeof(encoded), &fixture->blob);
+        CHECK(size > 0 && (size_t)size <= sizeof(encoded));
+        memset(&fixture->blob, 0, sizeof(fixture->blob));
+        CHECK(wolfTPM2_SetKeyBlobFromBuffer(&fixture->blob, encoded, size - 1) != 0);
+        TPM(wolfTPM2_SetKeyBlobFromBuffer(&fixture->blob, encoded, size));
+        CHECK(fixture->blob.handle.auth.size == 0);
+        fixture->blob.handle.auth.size = 32;
+        memcpy(fixture->blob.handle.auth.buffer, fixture->auth + 32, 32);
+    }
     CHECK(!mkdir("logs",0700) || errno == EEXIST);
     char sentinel[] = "unrelated-XXXXXX";
     int fd = mkstemp(sentinel);
@@ -122,7 +151,8 @@ static int run(const char *program, Fixture *fixture)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 2 && !pqc_claim());
+    test_root = argc == 3;
+    CHECK((argc == 2 || test_root) && !pqc_claim());
     Fixture *fixture = mmap(NULL, sizeof(*fixture), PROT_READ | PROT_WRITE,
         MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     CHECK(fixture != MAP_FAILED);

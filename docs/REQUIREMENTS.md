@@ -530,3 +530,9 @@ A successful TLS handshake using a conventional authentication algorithm does no
 A successful ML-DSA certificate verification does not prove ML-DSA TLS authentication.
 
 **Implementation is authorized after the requirement refinements above. Continue with feasibility review, revise acceptance criteria as needed, and implement the C-only POC.**
+
+## Authorization refinement (approved option A)
+
+Require separate environment-provided storage parent and role secrets.
+Fail closed on missing credentials. Never persist those inputs in project
+files or log them. See [authorization contract](DECISIONS.md).

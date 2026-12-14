@@ -78,3 +78,32 @@ preserved the blob through cleanup and restart, and rejected it after reset
 (0x9f TPM_RC_INTEGRITY). It checks competing ownership, foreign process
 survival, symlink rejection, cleanup allowlisting and unrelated file survival.
 No root signing or persistent role authorization was tested.
+
+## M3 partial · 2026-12-14
+
+Isolated root_callback passed with a real authorized fwTPM child after a
+normal restart and wolfTPM blob serialization round trip. The decoded blob
+did not carry the handle auth. The test restored it from volatile fixture
+memory. A truncated blob failed. wc_MakeCert_ex and wc_SignCert_ex produced a
+3940-byte DER root with one successful TPM ML-DSA callback. C verification
+checked CA, keyCertSign, subject public key and signature over the encoded
+TBS. Tampered signature, mismatched public key and unloaded signer failed.
+Isolated regressions passed 5/5. Ordinary Debug and Release passed 3/3 each
+and do not register destructive fixtures.
+
+An earlier temporary probe in build/lifecycle produced a separate 3908-byte
+certificate without the final usage extension. OpenSSL x509 reported
+ML-DSA-44 and CA:TRUE. Running openssl verify -check_ss_sig -CAfile probe.pem
+probe.pem there returned OK. This external check applies only to that probe.
+No persistent CA was provisioned. No CSR or TLS handshake tested.
+
+## M3 completion · 2026-12-14
+
+Isolated M3 passed 2/2 and full isolated suite 6/6. Debug and Release passed
+3/3 each. root_files used fresh random secrets and separate pki-root processes.
+Restart and reload succeeded. Missing, malformed, identical, wrong parent or
+wrong role secrets, an empty partial blob, modified PEM and stale state after
+reset failed. Verified mode 0600 and unchanged blob inode on reuse.
+Independent OpenSSL verify -check_ss_sig on the actual persisted certificate
+passed after two CLI invocations. x509 reported ML-DSA-44, CA:TRUE and
+Certificate Sign. Temporary inputs were discarded and test artifacts cleaned.

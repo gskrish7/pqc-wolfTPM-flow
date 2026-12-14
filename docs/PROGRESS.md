@@ -1,26 +1,18 @@
 # Session handoff · 2026-12-14
 
-Completed M0 be5fb86, M1a 47ffbd3, M1b afe899e and M2 (see git log -1).
-Approved nanopb/TLS and a distinct listener certificate issued by pki-root.
-All checkpoints local. Scope and assumptions in DECISIONS.md. No PKI,
-enrollment applications or HTTPS yet.
+Completed M0 be5fb86, M1a 47ffbd3, M1b afe899e, M2 ba58e41 and M3.
+User confirmed nanopb over TLS, a separate TPM-backed listener certificate
+issued by pki-root and option A (environment-only parent and role secrets).
+Local checkpoints only. Keep existing artifacts/fwtpm intact.
 
-M2 added include/pqc/lifecycle.h, src/common/lifecycle.c, src/environment.c,
-tests/lifecycle_test.c, src and tests CMake rules and updated engineering
-docs. Debug/Release passed 3/3 each. build/lifecycle passed 4/4 including
-real fwTPM restart and destructive reset. See TEST_REPORT for resolved
-failures. Never run destructive tests on artifacts/fwtpm or commit secrets.
+M3 added include/pqc/{identity,root}.h, src/common/{identity,root}.c,
+src/pki-root/main.c and tests/provision_test.c. Updated lifecycle, tests,
+CMake and documentation. Persistent real fwTPM root verified independently.
+Isolated suite passed 6/6 and Debug/Release 3/3 each. See TEST_REPORT.md.
+Listener issuance, device CSR, enrollment and HTTPS pending.
 
-## Next
-
-1. Run git status -sb and git log -4 --oneline. Reuse build/lifecycle and
-   pinned submodules. Read M3 in MILESTONES.md. Confirm authorization secret
-   source before persisting keys. M4 shares this decision. No software CA.
-2. Reuse the authorized child creation pattern in tests/lifecycle_test.c.
-   Separate parent and role secrets, persist only protected blobs, verify
-   reload and public key association. Probe wc_MakeCert_ex and wc_SignCert_ex
-   through T src/tpm2_cryptocb.c with only public material in wolfCrypt.
-   Verify actual TPM signing and failure when the signer is unavailable.
-3. Run cmake --build build/lifecycle -j6 and
-   ctest --test-dir build/lifecycle --output-on-failure --no-tests=error.
-   Add and run M3 targeted tests before checkpoint. Follow M4 next.
+Next read M4 in MILESTONES.md. Reuse the role store and callback with
+PQC_DEVICE_AUTH. Enable WOLFSSL_ALT_NAMES consistently across the ABI.
+Run cmake --build build/lifecycle -j6 then ctest --test-dir build/lifecycle
+-L M4 --no-tests=error --output-on-failure and again without -L M4.
+Never run the destructive suite outside its dedicated binary-tree fixture.

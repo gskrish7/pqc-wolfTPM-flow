@@ -38,7 +38,7 @@ docs/fwtpm/usage.md, S README.md and CMakeLists.txt, N README.md and src/pb_*.c.
 | Requirement | Status | Evidence and remaining proof |
 |---|---|---|
 | 1. TPM ML-DSA-44 creation | SUPPORTED | T examples/pqc/{mldsa_sign,pqc_ctrl}.c and examples/tls/tls_server.c use wolfTPM2_GetKeyTemplate_MLDSA and TPM_MLDSA_44. Exercise authorized objects under WOLFTPM_V185 and WOLFTPM_FWTPM. |
-| 2. Root self-sign | PARTIALLY SUPPORTED | T examples/pqc/gen_pqc_certs.c uses a software CA. S wolfcrypt/src/asn.c wc_MakeCert_ex and wc_SignCert_ex accept ML_DSA_44_TYPE. Prove callback dispatch with public material only. |
+| 2. Root self-sign | SUPPORTED | T examples/pqc/gen_pqc_certs.c uses a software CA. S wolfcrypt/src/asn.c wc_MakeCert_ex and wc_SignCert_ex accept ML_DSA_44_TYPE. M3 root_callback verified real TPM signing with public material only in wolfCrypt. M3 pki-root persistence and OpenSSL verification passed. |
 | 3. CSR construction | SUPPORTED | S wolfcrypt/src/asn.c wc_MakeCertReq_ex handles ML_DSA_44_TYPE under certificate request support. Verify SAN encoding. |
 | 4. CSR signing | PARTIALLY SUPPORTED | S asn.c calls wc_MlDsaKey_Sign or SignCtx. T src/tpm2_cryptocb.c PQC signing rejects prehash and streams SignSequenceStart/Update/Complete. Verify exact request bytes and failure without key. |
 | 5. Enrollment pair | PARTIALLY SUPPORTED | N pb_encode_tag and pb_decode_tag work in the codec. TLS endpoints missing. |
