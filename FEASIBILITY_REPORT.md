@@ -41,9 +41,9 @@ docs/fwtpm/usage.md, S README.md and CMakeLists.txt, N README.md and src/pb_*.c.
 | 2. Root self-sign | SUPPORTED | T examples/pqc/gen_pqc_certs.c uses a software CA. S wolfcrypt/src/asn.c wc_MakeCert_ex and wc_SignCert_ex accept ML_DSA_44_TYPE. M3 root_callback verified real TPM signing with public material only in wolfCrypt. M3 pki-root persistence and OpenSSL verification passed. |
 | 3. CSR construction | SUPPORTED | S wolfcrypt/src/asn.c wc_MakeCertReq_ex handles ML_DSA_44_TYPE under certificate request support. Verify SAN encoding. |
 | 4. CSR signing | SUPPORTED | S asn.c calls wc_MlDsaKey_Sign or SignCtx. T src/tpm2_cryptocb.c PQC signing rejects prehash and streams SignSequenceStart/Update/Complete. M4 csr_callback verifies exact request bytes and fails without the loaded key. |
-| 5. Enrollment pair | PARTIALLY SUPPORTED | N pb_encode_tag and pb_decode_tag work in the codec. TLS endpoints missing. |
-| 6. Framing | PARTIALLY SUPPORTED | src/common/enrollment_wire.c passed limited fixtures. Test partial reads, duplicate fields and omitted proto3 defaults. |
-| 7. Account policy | PARTIALLY SUPPORTED | proto/enrollment.proto has credentials. M5a offline policy tested. TLS bootstrap pending. |
+| 5. Enrollment pair | SUPPORTED | N pb_encode_tag and pb_decode_tag work in the codec. M5b verified both endpoints. |
+| 6. Framing | SUPPORTED | src/common/enrollment_wire.c passed limited fixtures. M1b and M5b cover partial reads and schema defaults. |
+| 7. Account policy | SUPPORTED | proto/enrollment.proto has credentials. M5a offline policy tested. M5b verified bootstrap. |
 | 8. CA issuance | SUPPORTED | T gen_pqc_certs.c separates leaf and issuer. M5a verifies issued leaves with distinct subject and issuer keys. |
 | 9. TPM CertificateVerify | PARTIALLY SUPPORTED | T examples/tls/tls_server.c uses wolfSSL_CTX_use_PrivateKey_Id and crypto callbacks. Prove authorized key loading and correlate handshake to TPM activity. |
 | 10. ML-DSA TLS | SUPPORTED | T examples/tls/tls_server.c selects -mldsa=44 with TLS 1.3. Test actual negotiated signature and peer validation. |

@@ -67,6 +67,7 @@ int pqc_clean(void)
     static const struct { const char *role, *file; } files[] = {
         {"pki-root", ".pending"},
         {"pki-root", "root-ca.crt.pem"}, {"pki-root", "root.blob"},
+        {"enrollment-server", ".pending"},
         {"enrollment-server", "listener.crt.pem"}, {"enrollment-server", "listener.blob"},
         {"enrollment-client", ".pending"},
         {"enrollment-client", "device.csr.der"}, {"enrollment-client", "device.blob"},

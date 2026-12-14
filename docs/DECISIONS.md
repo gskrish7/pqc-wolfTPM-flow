@@ -49,3 +49,11 @@ order. This narrow demo profile rejects otherwise valid third-party CSRs
 with different encodings. It excludes unrecognized attributes and extensions.
 The authorized account name can be overridden without changing its one allowed
 device profile. The signed leaf never copies extensions from untrusted data.
+
+## M5b bootstrap
+
+The listener SAN is enrollment.test, checked separately from the loopback
+socket address. Device localhost certificates cannot authenticate this service.
+TLS 1.3 uses P-256 and TPM ML-DSA-44 on this hop. SESSION_CERTS exposes the
+actual peer DER for M6 checks. A single local account runs this POC and owns
+the private directories. This setup does not isolate roles at the OS level.

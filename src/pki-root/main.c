@@ -1,3 +1,4 @@
+#include "pqc/tls.h"
 #include "pqc/identity.h"
 #include "pqc/root.h"
 #include <wolfssl/wolfcrypt/asn_public.h>
@@ -37,8 +38,12 @@ static int provision(int dir)
     return rc;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--listener"))
+        return pqc_listener_setup() != 0;
+    if (argc != 1)
+        return 2;
     int dir = pqc_role_dir("pki-root");
     int rc = dir < 0 ? -1 : provision(dir);
     if (dir >= 0)

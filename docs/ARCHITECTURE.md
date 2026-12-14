@@ -103,3 +103,16 @@ an exact DNS or IPv4 SAN. It checks the configured ML-DSA-44 profile, time,
 chain signature, CA flags, signing usage and serverAuth. Pass a loaded key
 for local association checks. The POC does not support intermediate CAs,
 wildcards, IPv6, revocation or general-purpose trust stores.
+
+## M5b online enrollment
+
+After root creation run src/pki-root --listener with parent, root and
+listener authorization. This creates a separate TPM child for enrollment.test.
+Start src/enrollment-server with those three inputs, then src/enrollment-client
+with parent and device authorization. Both use the same optional demo account
+overrides. Use the same protected local public root file as the trust anchor.
+The server handles one connection on 127.0.0.1 port 18443 then exits.
+The client validates enrollment.test before encoding credentials. The server
+releases its TLS signing slot before loading the CA for issuance. The client
+validates the response before atomically replacing the certificate. Cleanup
+also covers enrollment-server/.pending.

@@ -137,3 +137,12 @@ public key. A second real TPM root with the same CN failed as an anchor.
 Wrong IP, CN-only name, swapped public key and modified signature failed.
 The additional validity check rejected the leaf with a test clock 40 days
 ahead. The OS clock was unchanged. TLS transcript checks still pending.
+
+## M5b · 2026-12-14
+
+The sandbox refused socket creation. On permitted loopback, enrollment
+passed 1/1, isolated 11/11, Debug and Release 3/3. Manual OpenSSL checks
+verified the separate enrollment.test listener and enrolled device chain.
+The network test rejects a wrong password and truncated frame, fails TLS for
+wrong DNS identity or a replaced trust root and checks that the prior leaf
+inode survives. Credentials are constructed only after peer verification.

@@ -15,4 +15,5 @@ int pqc_role_dir(const char *role);
 int pqc_read(int dir, const char *name, byte *data, size_t capacity);
 int pqc_publish(int dir, const char *blob_name, const char *public_name,
     PqcIdentity *id, const byte *data, size_t size);
+int pqc_write_public(int dir, const char *name, const byte *data, size_t size, int replace);
 #endif

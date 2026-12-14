@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -146,14 +147,8 @@ int pqc_publish(int dir, const char *blob_name, const char *public_name,
         return -1;
     /* Publish the public file only after both writes complete. Never
      * overwrite an existing identity, including one left by a crash. */
-    if (save(dir, ".pending", data, size))
-        goto rollback;
-    int rc = linkat(dir, ".pending", dir, public_name, 0);
-    if (unlinkat(dir, ".pending", 0))
-        return -1;
-    if (!rc)
-        return fsync(dir);
-rollback:
+    if (!pqc_write_public(dir, public_name, data, size, 0))
+        return 0;
     unlinkat(dir, blob_name, 0);
     return -1;
 }
@@ -176,4 +171,17 @@ int pqc_prove_auth(PqcIdentity *id)
         wolfTPM2_UnloadHandle(&id->dev, &h);
     }
     return rc;
+}
+
+int pqc_write_public(int dir, const char *name, const byte *data, size_t size, int replace)
+{
+    if (save(dir, ".pending", data, size))
+        return -1;
+    int rc = replace ? renameat(dir, ".pending", dir, name) :
+        linkat(dir, ".pending", dir, name, 0);
+    if ((!replace || rc) && unlinkat(dir, ".pending", 0))
+        return -1;
+    if (rc || fsync(dir))
+        return -1;
+    return 0;
 }

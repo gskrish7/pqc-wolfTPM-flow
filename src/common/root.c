@@ -198,28 +198,40 @@ done:
     return valid == 1;
 }
 
-int pqc_issue_device(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
+static int issue_leaf(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
     const byte *ca, int ca_len, const byte *csr, word32 csr_len,
-    byte *out, word32 capacity)
+    byte *out, word32 capacity, const WOLFTPM2_KEY *listener)
 {
     wc_MlDsaKey subject, signer_key;
     PqcSigner signer = {0};
     WC_RNG rng;
     Cert leaf;
     int result = -1, id = INVALID_DEVID;
-    if (!csr || !csr_len || csr_len > PQC_CSR_MAX_DER ||
+    if ((!listener && (!csr || !csr_len || csr_len > PQC_CSR_MAX_DER)) ||
         wc_MlDsaKey_Init(&subject, NULL, INVALID_DEVID))
         return 0;
-    if (!accept_request(csr, csr_len, &subject)) {
+    if (listener) {
+        if (import_public(&subject, &listener->pub.publicArea))
+            goto done;
+    }
+    else if (!accept_request(csr, csr_len, &subject)) {
         result = 0;
         goto done;
     }
     if (wc_InitRng(&rng))
         goto done;
-    if (wc_InitCert(&leaf) || set_device(&leaf) ||
+    if (wc_InitCert(&leaf) ||
         wc_SetIssuerBuffer(&leaf, ca, ca_len) ||
         wc_SetKeyUsage(&leaf, "digitalSignature") ||
         wc_SetExtKeyUsage(&leaf, "serverAuth"))
+        goto free_rng;
+    if (listener) {
+        DNS_entry dns = {.type=ASN_DNS_TYPE, .len=15, .name="enrollment.test"};
+        strcpy(leaf.subject.commonName, dns.name);
+        if (wc_SetAltNamesFromList(&leaf, &dns))
+            goto free_rng;
+    }
+    else if (set_device(&leaf))
         goto free_rng;
     leaf.sigType = CTC_ML_DSA_44;
     leaf.daysValid = 30;
@@ -246,4 +258,17 @@ free_rng:
 done:
     wc_MlDsaKey_Free(&subject);
     return result;
+}
+
+int pqc_issue_device(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
+    const byte *ca, int ca_len, const byte *csr, word32 csr_len,
+    byte *out, word32 capacity)
+{
+    return issue_leaf(dev, key, ca, ca_len, csr, csr_len, out, capacity, NULL);
+}
+
+int pqc_issue_listener(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
+    const byte *ca, int ca_len, WOLFTPM2_KEY *listener, byte *out, word32 capacity)
+{
+    return issue_leaf(dev, key, ca, ca_len, NULL, 0, out, capacity, listener);
 }

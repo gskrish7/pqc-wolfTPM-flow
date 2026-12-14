@@ -11,4 +11,6 @@ int pqc_verify_csr(const WOLFTPM2_KEY *key, const byte *der, word32 length);
 int pqc_issue_device(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
     const byte *ca, int ca_len, const byte *csr, word32 csr_len,
     byte *out, word32 capacity);
+int pqc_issue_listener(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
+    const byte *ca, int ca_len, WOLFTPM2_KEY *listener, byte *out, word32 capacity);
 #endif
