@@ -118,3 +118,13 @@ reset. csr_callback verified the exact signed request bytes, rejected a
 different public key, modified signature and unloaded TPM key. External
 openssl req -inform DER -verify -noout -text decoded a 3852-byte request
 with ML-DSA-44, CN=server-01, DNS localhost and IP 127.0.0.1.
+
+## M5a · 2026-12-14
+
+issuance passed 1/1. Isolated suite 9/9, Debug and Release 3/3 each.
+Two issues with a TPM device CSR and TPM CA passed wolfSSL certificate
+manager verification and had different serials, non-CA status, digitalSignature
+and serverAuth. A wrong password and a changed signature were denied.
+Real software-generated negative CSRs requested server-02, an extra DNS
+name, CA privileges or ML-DSA-65. All four were denied with no certificate.
+Only rejection fixtures used external software signing. No network involved.

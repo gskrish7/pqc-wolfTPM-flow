@@ -43,8 +43,8 @@ docs/fwtpm/usage.md, S README.md and CMakeLists.txt, N README.md and src/pb_*.c.
 | 4. CSR signing | SUPPORTED | S asn.c calls wc_MlDsaKey_Sign or SignCtx. T src/tpm2_cryptocb.c PQC signing rejects prehash and streams SignSequenceStart/Update/Complete. M4 csr_callback verifies exact request bytes and fails without the loaded key. |
 | 5. Enrollment pair | PARTIALLY SUPPORTED | N pb_encode_tag and pb_decode_tag work in the codec. TLS endpoints missing. |
 | 6. Framing | PARTIALLY SUPPORTED | src/common/enrollment_wire.c passed limited fixtures. Test partial reads, duplicate fields and omitted proto3 defaults. |
-| 7. Account policy | NOT VERIFIED | proto/enrollment.proto has credentials. No server policy or bootstrap test. |
-| 8. CA issuance | PARTIALLY SUPPORTED | T gen_pqc_certs.c separates leaf and issuer. Test TPM signing with different subject and issuer keys. |
+| 7. Account policy | PARTIALLY SUPPORTED | proto/enrollment.proto has credentials. M5a offline policy tested. TLS bootstrap pending. |
+| 8. CA issuance | SUPPORTED | T gen_pqc_certs.c separates leaf and issuer. M5a verifies issued leaves with distinct subject and issuer keys. |
 | 9. TPM CertificateVerify | PARTIALLY SUPPORTED | T examples/tls/tls_server.c uses wolfSSL_CTX_use_PrivateKey_Id and crypto callbacks. Prove authorized key loading and correlate handshake to TPM activity. |
 | 10. ML-DSA TLS | SUPPORTED | T examples/tls/tls_server.c selects -mldsa=44 with TLS 1.3. Test actual negotiated signature and peer validation. |
 | 11. Standalone ML-KEM-512 | SUPPORTED | S wolfssl/ssl.h WOLFSSL_ML_KEM_512 = 512, src/tls.c and T examples/tls/tls_client.c. Set WOLFSSL_TLS_NO_MLKEM_STANDALONE=no. T mlkem_encap.c alone cannot prove TLS. |

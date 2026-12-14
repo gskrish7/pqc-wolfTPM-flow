@@ -84,3 +84,14 @@ role uses enrollment-client/device.blob and device.csr.der. The same
 .pending staging rule applies. Existing credentials must authorize the
 reloaded key and its CSR must verify. The fixed profile requests server-01,
 DNS localhost and IPv4 loopback. No certificate is issued by this command.
+
+## M5a authorized offline issuance
+
+The single demo account defaults to server-01 and demo-only. Configure
+PQC_DEMO_USER and PQC_DEMO_PASSWORD on both peers. Never use these defaults
+for real credentials. The account permits only the M4 profile. The issuer
+reconstructs CertificationRequestInfo with the supplied ML-DSA-44 public
+key, compares exact DER and verifies the original signed bytes. It rebuilds
+a 30-day non-CA serverAuth leaf with digitalSignature and signs using the
+authorized TPM root. Only result numbers enter the audit stream on stderr.
+No listener is started by this milestone.

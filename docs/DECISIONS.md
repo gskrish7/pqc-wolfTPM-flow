@@ -41,3 +41,11 @@ option for WOLFSSL_ALT_NAMES. Enable the latter for all compilation units
 and restore it after the generated options header in pqc/wolf_options.h
 for consumers. The Cert layout must agree across the library boundary.
 Use wc_SetAltNamesFromList with typed entries. Keep upstream sources intact.
+
+## M5a issuance policy
+
+Accept only the pinned device CSR encoding including attribute order and SAN
+order. This narrow demo profile rejects otherwise valid third-party CSRs
+with different encodings. It excludes unrecognized attributes and extensions.
+The authorized account name can be overridden without changing its one allowed
+device profile. The signed leaf never copies extensions from untrusted data.

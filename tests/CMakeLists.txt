@@ -18,6 +18,11 @@ set_tests_properties(enrollment_wire PROPERTIES LABELS M1b)
 # Destructive tests are restricted to a dedicated binary-tree fixture.
 if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
         AND POC_FWTPM_DIR STREQUAL "${CMAKE_BINARY_DIR}/state/fwtpm")
+    add_executable(issuance_test issuance_test.c)
+    target_link_libraries(issuance_test PRIVATE pqc_common)
+    add_test(NAME issuance COMMAND issuance_test "$<TARGET_FILE:pki-root>" "$<TARGET_FILE:enrollment-client>")
+    set_tests_properties(issuance PROPERTIES LABELS M5a RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
     add_executable(provision_test provision_test.c)
     target_link_libraries(provision_test PRIVATE pqc_common)
     add_test(NAME device_files COMMAND provision_test "$<TARGET_FILE:enrollment-client>"

@@ -1,4 +1,5 @@
 #include "pqc/root.h"
+#include "pqc/enrollment_wire.h"
 #include <wolfssl/wolfcrypt/asn.h>
 #include <wolfssl/wolfcrypt/cryptocb.h>
 #include <wolfssl/wolfcrypt/wc_mldsa.h>
@@ -95,6 +96,14 @@ int pqc_verify_csr(const WOLFTPM2_KEY *key, const byte *der, word32 length)
     return verify_signed(key, der, length, 1);
 }
 
+static int set_device(Cert *cert)
+{
+    DNS_entry ip = {.type = ASN_IP_TYPE, .len = 4, .name = "\x7f\x00\x00\x01"};
+    DNS_entry dns = {.type = ASN_DNS_TYPE, .len = 9, .name = "localhost", .next = &ip};
+    strcpy(cert->subject.commonName, "server-01");
+    return wc_SetAltNamesFromList(cert, &dns);
+}
+
 static int make_signed(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *root, byte *der,
     word32 capacity, int request)
 {
@@ -115,11 +124,8 @@ static int make_signed(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *root, byte *der,
     cert.sigType = CTC_ML_DSA_44;
     int n;
     if (request) {
-        DNS_entry ip = {.type = ASN_IP_TYPE, .len = 4, .name = "\x7f\x00\x00\x01"};
-        DNS_entry dns = {.type = ASN_DNS_TYPE, .len = 9, .name = "localhost", .next = &ip};
         cert.version = 0;
-        strcpy(cert.subject.commonName, "server-01");
-        if (wc_SetAltNamesFromList(&cert, &dns))
+        if (set_device(&cert))
             goto free_key;
         n = wc_MakeCertReq_ex(&cert, der, capacity, ML_DSA_44_TYPE, &key);
     }
@@ -155,4 +161,89 @@ int pqc_root_der(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key, byte *der, word32 capacit
 int pqc_csr_der(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key, byte *der, word32 capacity)
 {
     return make_signed(dev, key, der, capacity, 1);
+}
+
+/* A single fixed demo account permits exactly one request profile. Rebuild
+ * CertificationRequestInfo so even unparsed attributes cannot slip through. */
+static int accept_request(const byte *csr, word32 len, wc_MlDsaKey *subject)
+{
+    DecodedCert parsed;
+    Cert expected;
+    byte body[PQC_CSR_MAX_DER];
+    int valid = 0;
+    wc_InitDecodedCert(&parsed, csr, len, NULL);
+    if (wc_ParseCert(&parsed, CERTREQ_TYPE, NO_VERIFY, NULL) ||
+        parsed.signatureOID != CTC_ML_DSA_44 || parsed.keyOID != ML_DSA_44k ||
+        parsed.pubKeySize != 1312 || !parsed.publicKey || !parsed.signature ||
+        parsed.signature + parsed.sigLength != csr + len ||
+        parsed.certBegin >= parsed.sigIndex || parsed.sigIndex >= len ||
+        parsed.isCA || !device_names(&parsed) ||
+        wc_MlDsaKey_SetParams(subject, WC_ML_DSA_44) ||
+        wc_MlDsaKey_ImportPubRaw(subject, parsed.publicKey, parsed.pubKeySize) ||
+        wc_InitCert(&expected))
+        goto done;
+    expected.version = 0;
+    expected.sigType = CTC_ML_DSA_44;
+    if (set_device(&expected))
+        goto done;
+    int n = wc_MakeCertReq_ex(&expected, body, sizeof(body), ML_DSA_44_TYPE, subject);
+    if (n <= 0 || (word32)n != parsed.sigIndex - parsed.certBegin ||
+        memcmp(body, csr + parsed.certBegin, n))
+        goto done;
+    if (wc_MlDsaKey_VerifyCtx(subject, parsed.signature, parsed.sigLength, NULL,
+            0, csr + parsed.certBegin, (word32)n, &valid))
+        valid = 0;
+done:
+    wc_FreeDecodedCert(&parsed);
+    return valid == 1;
+}
+
+int pqc_issue_device(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
+    const byte *ca, int ca_len, const byte *csr, word32 csr_len,
+    byte *out, word32 capacity)
+{
+    wc_MlDsaKey subject, signer_key;
+    PqcSigner signer = {0};
+    WC_RNG rng;
+    Cert leaf;
+    int result = -1, id = INVALID_DEVID;
+    if (!csr || !csr_len || csr_len > PQC_CSR_MAX_DER ||
+        wc_MlDsaKey_Init(&subject, NULL, INVALID_DEVID))
+        return 0;
+    if (!accept_request(csr, csr_len, &subject)) {
+        result = 0;
+        goto done;
+    }
+    if (wc_InitRng(&rng))
+        goto done;
+    if (wc_InitCert(&leaf) || set_device(&leaf) ||
+        wc_SetIssuerBuffer(&leaf, ca, ca_len) ||
+        wc_SetKeyUsage(&leaf, "digitalSignature") ||
+        wc_SetExtKeyUsage(&leaf, "serverAuth"))
+        goto free_rng;
+    leaf.sigType = CTC_ML_DSA_44;
+    leaf.daysValid = 30;
+    leaf.isCA = 0;
+    leaf.basicConstSet = 1;
+    leaf.basicConstCrit = 1;
+    int n = wc_MakeCert_ex(&leaf, out, capacity, ML_DSA_44_TYPE, &subject, &rng);
+    signer.tpm.mldsaKey = key;
+    if (n <= 0 || wolfTPM2_SetCryptoDevCb(dev, sign_callback, &signer.tpm, &id))
+        goto free_rng;
+    if (!wc_MlDsaKey_Init(&signer_key, NULL, id)) {
+        if (!import_public(&signer_key, &key->pub.publicArea)) {
+            n = wc_SignCert_ex(n, leaf.sigType, out, capacity, ML_DSA_44_TYPE,
+                &signer_key, &rng);
+            if (n > 0 && signer.signatures == 1)
+                result = n;
+        }
+        wc_MlDsaKey_Free(&signer_key);
+    }
+    if (wolfTPM2_ClearCryptoDevCb(dev, id))
+        result = -1;
+free_rng:
+    wc_FreeRng(&rng);
+done:
+    wc_MlDsaKey_Free(&subject);
+    return result;
 }

@@ -8,4 +8,7 @@ int pqc_root_der(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *root, byte *der, word32 capaci
 int pqc_verify_root(const WOLFTPM2_KEY *root, const byte *der, word32 length);
 int pqc_csr_der(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key, byte *der, word32 capacity);
 int pqc_verify_csr(const WOLFTPM2_KEY *key, const byte *der, word32 length);
+int pqc_issue_device(WOLFTPM2_DEV *dev, WOLFTPM2_KEY *key,
+    const byte *ca, int ca_len, const byte *csr, word32 csr_len,
+    byte *out, word32 capacity);
 #endif
