@@ -1,0 +1,42 @@
+# Test report
+
+## M0 baseline, 2026-12-14
+
+Inspection of the working tree on a4e6e04 with staged pins and untracked
+application files. No state reset, certificate issuance or TLS handshake.
+
+| Check | Observed |
+|---|---|
+| git submodule status, rev-parse, reflog and rev-list --count HEAD | PASS. Three shallow checkouts, one visible commit each, matching local refs and index. No live upstream comparison. |
+| cmake -S . -B build/review | FAIL. Root CMakeLists.txt:66 references absent tests/. src/CMakeLists.txt also names missing enrollment_policy.c, tpm_identity.c and five application main.c files by inspection. |
+| C11 syntax with -Wall -Wextra -Wpedantic | PASS for enrollment_wire.c. |
+| Standalone nanopb fixture below | PASS. Both byte sequences round-trip exactly. Truncated request and length 32769 rejected. Opaque 0x2a is a wire fixture only. |
+| curl -V | curl 8.18.0, OpenSSL 3.5.5. No connection attempted. |
+
+Reproduce the temporary harness from the repository root after creating
+build/review. This bypasses the incomplete CMake graph for diagnosis only.
+
+```sh
+mkdir -p build/review
+cat >build/review/check.c <<'END_C'
+#include "pqc/enrollment_wire.h"
+#include <assert.h>
+#include <string.h>
+int main(void){
+ unsigned char r[]={8,1,18,1,42,26,1,97,34,1,98}, s[]={8,1,16,0,26,0,34,1,42}, b[100];
+ PqcEnrollmentRequest req;
+ PqcEnrollmentResponse res;
+ size_t n;
+ assert(pqc_enrollment_request_decode(r,sizeof r,&req));
+ assert(pqc_enrollment_request_encode(&req,b,sizeof b,&n)&&n==sizeof r&&!memcmp(r,b,n));
+ assert(!pqc_enrollment_request_decode(r,sizeof r-1,&req));
+ assert(pqc_enrollment_response_decode(s,sizeof s,&res));
+ assert(pqc_enrollment_response_encode(&res,b,sizeof b,&n)&&n==sizeof s&&!memcmp(s,b,n));
+ assert(!pqc_frame_decode_header((unsigned char[]){0,0,128,1},&n));
+}
+END_C
+cc -std=c11 -Iinclude -Iexternal/nanopb/include build/review/check.c src/common/enrollment_wire.c external/nanopb/src/pb_common.c external/nanopb/src/pb_decode.c external/nanopb/src/pb_encode.c -o build/review/check && build/review/check
+```
+
+No CTest suite exists yet. Existing NV files and build caches have unknown
+provenance. All cryptographic acceptance tests remain unrun.
