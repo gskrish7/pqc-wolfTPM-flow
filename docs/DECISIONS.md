@@ -14,3 +14,15 @@ recommendations authorize no changes.
 | Bounded protobuf, codec tested | Original decoder required explicit zero result and empty diagnostic even though proto3 encoders may omit defaults. Failure responses could carry certificate bytes. | M1b accepts omitted proto3 defaults and rejects contradictory results. See schema. No protocol expansion. |
 | Independent exchanges, required | Hybrid negotiation or an ordinary certificate can create false positives. | Test standalone group 512 and ECDHE separately with ML-DSA-44. P-256 proposed for ECDHE. Algorithm changes require approval. |
 | Installed curl, agreed | Backend capability and trust errors can differ. | Capture actual errors and use wolfSSL client as reference. Custom curl needs approval. |
+
+## M2 lifecycle
+
+wolfTPM hal/tpm_io_fwtpm.c caches its shared-memory mapping globally until
+process exit. Keeping a client alive across reset caused readiness failure.
+Run each readiness probe and test client in a fresh process. The supervisor
+retains an exclusive directory lock and direct child ownership. Never use
+PID-file discovery to kill another process.
+
+Persistent authorization source is pending clarification for M3. M2 uses
+independent random parent and child authorization in volatile test memory.
+No default or persistent test secret.

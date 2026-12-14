@@ -14,3 +14,14 @@ target_link_libraries(wire_test PRIVATE pqc_common)
 target_compile_options(wire_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME enrollment_wire COMMAND wire_test)
 set_tests_properties(enrollment_wire PROPERTIES LABELS M1b)
+
+# Destructive tests are restricted to a dedicated binary-tree fixture.
+if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
+        AND POC_FWTPM_DIR STREQUAL "${CMAKE_BINARY_DIR}/state/fwtpm")
+    add_executable(lifecycle_test lifecycle_test.c)
+    target_link_libraries(lifecycle_test PRIVATE pqc_common)
+    target_compile_options(lifecycle_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME lifecycle COMMAND lifecycle_test "$<TARGET_FILE:pqc-env>")
+    set_tests_properties(lifecycle PROPERTIES LABELS M2 RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
+endif()

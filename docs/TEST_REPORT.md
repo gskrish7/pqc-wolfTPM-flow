@@ -62,3 +62,19 @@ Targeted enrollment_wire passed. Debug and Release POC regressions passed
 reads, truncation, unknown and duplicate tags, overflow, embedded NUL,
 version rejection, proto3 defaults and inconsistent certificate results.
 No TLS or cryptographic identity was simulated.
+
+## M2 · 2026-12-14
+
+Linux, real local fwTPM. Initial restart test failed because the HAL retained
+the old mapping and the server cleaned a test sidecar on exit. Moved the
+symlink fixture after shutdown and used fresh client processes. Targeted
+lifecycle passed, then the isolated suite passed 4/4 and ordinary Debug and
+Release passed 3/3 each. CLI --start with --clean-artifacts, --reset-fwtpm
+and quit on stdin passed. Original artifacts/fwtpm was never used.
+
+The test created an authorized ECC storage parent and ML-DSA-44 child with a
+1312-byte public key, rejected wrong parent auth (0x9a2), unloaded handles,
+preserved the blob through cleanup and restart, and rejected it after reset
+(0x9f TPM_RC_INTEGRITY). It checks competing ownership, foreign process
+survival, symlink rejection, cleanup allowlisting and unrelated file survival.
+No root signing or persistent role authorization was tested.

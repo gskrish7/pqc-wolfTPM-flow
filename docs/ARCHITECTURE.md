@@ -38,3 +38,25 @@ source, configuration, build tree, dependencies, unrelated files and live NV.
 Reset separately verifies ownership, stops only this simulator, recreates its
 state and checks readiness. Old blobs become unusable. Reject paths outside
 the workspace and isolate semaphore names per instance before enabling reset.
+
+## M2 supervisor (Linux)
+
+Run build/lifecycle/src/pqc-env --start in a terminal for the isolated
+build described in MILESTONES. It owns the directory lock and only signals
+the child it started. Enter --clean-artifacts or --reset-fwtpm in that
+terminal, then quit or EOF to stop. With no supervisor running, the same
+options work as command-line arguments. Reset starts a fresh foreground
+session. Standalone cleanup exits immediately. A busy lock or preexisting
+shared memory path blocks startup. Never run an unmanaged simulator against
+the same directory. Stop clients before reset and restart them afterwards.
+A crashed supervisor can leave stale IPC requiring manual inspection.
+
+The current cleanup allowlist relative to POC_ARTIFACT_DIR is
+pki-root/{root-ca.crt.pem,root.blob}, enrollment-server/{listener.crt.pem,
+listener.blob}, enrollment-client/{device.csr.der,device.blob,device.crt.pem}
+and logs/enrollment.log. Extend it when introducing new generated files.
+Unknown files stay intact. Reset separately removes fwtpm_nv.bin and its
+.key, .new and .key.new companions under POC_FWTPM_DIR after shutdown.
+The server manages fwtpm.shm and per-directory semaphores. Reset destroys
+all simulator objects and seeds, invalidating external blobs. Use only a
+dedicated project directory owned by the current user. No PID file is read.

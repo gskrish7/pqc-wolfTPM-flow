@@ -175,3 +175,15 @@ Document platform, curl and unresolved upstream limits without broadening scope.
 With CMake 3.22–3.27 run CTest under build/Debug/tests (or Release/tests)
 to exclude automatically registered upstream tests. CMake 3.28+ supports
 disabling them from the parent directory.
+
+### M2 isolated regression commands
+
+The destructive test is registered only when the artifact and fwTPM paths
+match the dedicated binary-tree fixture. Use an exclusive workspace for it.
+
+```sh
+cmake -S . -B build/lifecycle -DCMAKE_BUILD_TYPE=Debug -DPOC_ARTIFACT_DIR="$PWD/build/lifecycle/state"
+cmake --build build/lifecycle --parallel 6
+ctest --test-dir build/lifecycle -L M2 --no-tests=error --output-on-failure
+ctest --test-dir build/lifecycle --no-tests=error --output-on-failure
+```
