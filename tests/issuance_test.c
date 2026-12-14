@@ -1,4 +1,5 @@
 #include "pqc/issuance.h"
+#include "pqc/peer.h"
 #include "pqc/lifecycle.h"
 #include <wolfssl/ssl.h>
 #include <wolfssl/wolfcrypt/asn.h>
@@ -57,6 +58,34 @@ static int forbidden(PqcEnrollmentRequest *r, int which)
     return 0;
 }
 
+static byte other_ca[PQC_CERT_MAX_DER];
+static int other_len;
+
+static int peers(PqcIssuer *issuer, PqcEnrollmentResponse *response)
+{
+    WOLFTPM2_KEYBLOB device;
+    byte encoded[sizeof(device)+8];
+    int dir = pqc_role_dir("enrollment-client");
+    CHECK(dir >= 0);
+    int n = pqc_read(dir, "device.blob", encoded, sizeof(encoded));
+    close(dir);
+    CHECK(n > 0 && !wolfTPM2_SetKeyBlobFromBuffer(&device, encoded, n));
+    byte *ca = issuer->der, *leaf = response->certificate_der;
+    int size = response->certificate_der_len, len = issuer->length;
+    time_t now = time(NULL);
+    CHECK(!pqc_verify_peer(ca,len,leaf,size,"localhost",(WOLFTPM2_KEY *)&device,now));
+    CHECK(!pqc_verify_peer(ca,len,leaf,size,"127.0.0.1",NULL,now));
+    CHECK(pqc_verify_peer(ca,len,leaf,size,"server-01",NULL,now));
+    CHECK(pqc_verify_peer(ca,len,leaf,size,"127.0.0.2",NULL,now));
+    CHECK(pqc_verify_peer(ca,len,leaf,size,"localhost",NULL,now+40*86400));
+    CHECK(pqc_verify_peer(ca,len,leaf,size,"localhost",(WOLFTPM2_KEY *)&issuer->root.blob,now));
+    CHECK(pqc_verify_peer(other_ca,other_len,leaf,size,"localhost",NULL,now));
+    leaf[size-1] ^= 1;
+    CHECK(pqc_verify_peer(ca,len,leaf,size,"localhost",NULL,now));
+    leaf[size-1] ^= 1;
+    return 0;
+}
+
 static int run(void)
 {
     PqcIssuer issuer;
@@ -92,6 +121,8 @@ static int run(void)
         wc_FreeDecodedCert(&cert);
     }
     wolfSSL_CertManagerFree(cm);
+    if (other_len)
+        CHECK(!peers(&issuer,&response));
     request.password[0] ^= 1;
     pqc_issue(&issuer,&request,&response);
     CHECK(response.result_code == PQC_RESULT_DENIED && !response.certificate_der_len);
@@ -123,13 +154,23 @@ static int fixture(char **argv)
     CHECK(!setenv("PQC_DEMO_PASSWORD","fixture-only",1));
     CHECK(!pqc_clean() && !pqc_start(true));
     CHECK(!provision(argv[1],NULL));
+    if (argv[3]) {
+        int dir = pqc_role_dir("pki-root");
+        CHECK(dir >= 0);
+        byte pem[12288];
+        int n = pqc_read(dir,"root-ca.crt.pem",pem,sizeof(pem));
+        close(dir);
+        CHECK(n > 0);
+        other_len = wc_CertPemToDer(pem,n,other_ca,sizeof(other_ca),CERT_TYPE);
+        CHECK(other_len > 0 && !pqc_clean() && !provision(argv[1],NULL));
+    }
     CHECK(!provision(argv[2],"--csr-only"));
     return run();
 }
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 3 && !pqc_claim());
+    CHECK((argc == 3 || argc == 4) && !pqc_claim());
     int rc = fixture(argv);
     if (pqc_clean())
         rc = 1;

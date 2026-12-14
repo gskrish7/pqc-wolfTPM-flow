@@ -95,3 +95,11 @@ key, compares exact DER and verifies the original signed bytes. It rebuilds
 a 30-day non-CA serverAuth leaf with digitalSignature and signs using the
 authorized TPM root. Only result numbers enter the audit stream on stderr.
 No listener is started by this milestone.
+
+## M6 peer verifier
+
+pqc_verify_peer accepts a trusted DER root, a directly issued DER leaf and
+an exact DNS or IPv4 SAN. It checks the configured ML-DSA-44 profile, time,
+chain signature, CA flags, signing usage and serverAuth. Pass a loaded key
+for local association checks. The POC does not support intermediate CAs,
+wildcards, IPv6, revocation or general-purpose trust stores.

@@ -20,6 +20,9 @@ if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
         AND POC_FWTPM_DIR STREQUAL "${CMAKE_BINARY_DIR}/state/fwtpm")
     add_executable(issuance_test issuance_test.c)
     target_link_libraries(issuance_test PRIVATE pqc_common)
+    add_test(NAME peers COMMAND issuance_test "$<TARGET_FILE:pki-root>" "$<TARGET_FILE:enrollment-client>" peers)
+    set_tests_properties(peers PROPERTIES LABELS M6 RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
     add_test(NAME issuance COMMAND issuance_test "$<TARGET_FILE:pki-root>" "$<TARGET_FILE:enrollment-client>")
     set_tests_properties(issuance PROPERTIES LABELS M5a RUN_SERIAL TRUE
         WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)

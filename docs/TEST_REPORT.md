@@ -128,3 +128,12 @@ and serverAuth. A wrong password and a changed signature were denied.
 Real software-generated negative CSRs requested server-02, an extra DNS
 name, CA privileges or ML-DSA-65. All four were denied with no certificate.
 Only rejection fixtures used external software signing. No network involved.
+
+## M6 · 2026-12-14
+
+peers passed 1/1. Isolated suite 10/10, ordinary Debug and Release 3/3.
+A fresh leaf verified for localhost and 127.0.0.1 with a matching device
+public key. A second real TPM root with the same CN failed as an anchor.
+Wrong IP, CN-only name, swapped public key and modified signature failed.
+The additional validity check rejected the leaf with a test clock 40 days
+ahead. The OS clock was unchanged. TLS transcript checks still pending.
