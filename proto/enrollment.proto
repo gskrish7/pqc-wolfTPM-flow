@@ -1,0 +1,16 @@
+syntax = "proto3";
+package pqc.demo.v1;
+
+message EnrollmentRequest {
+  uint32 protocol_version = 1;
+  bytes csr_der = 2;
+  string username = 3;
+  string password = 4;
+}
+
+message EnrollmentResponse {
+  uint32 protocol_version = 1;
+  uint32 result_code = 2;
+  string diagnostic = 3;
+  bytes certificate_der = 4;
+}

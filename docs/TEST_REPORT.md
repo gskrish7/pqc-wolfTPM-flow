@@ -40,3 +40,17 @@ cc -std=c11 -Iinclude -Iexternal/nanopb/include build/review/check.c src/common/
 
 No CTest suite exists yet. Existing NV files and build caches have unknown
 provenance. All cryptographic acceptance tests remain unrun.
+
+## M1a · 2026-12-14
+
+CMake 4.2, Linux. Debug and Release built fwtpm_server and all current
+targets. Targeted M1a and full POC CTest each passed 2/2 in both builds.
+dependencies reported nanopb 1.0.0-dev, wolfTPM 4.2.0 and wolfSSL 5.9.4.
+wolfSSL_UseKeyShare succeeded for groups 512 and 23. missing_dependency
+verified actionable failure in an isolated configure. No handshake yet.
+
+Initial failures resolved by enabling POSIX declarations for gmtime_r,
+isolating generated wolfTPM options per binary tree and excluding two
+unbuilt upstream tests from default CTest. Both upstream tests remain
+disabled by default. Auto-selected DEVTPM was replaced with the fwTPM
+HAL before simulator use. Compile guard checks the transport.

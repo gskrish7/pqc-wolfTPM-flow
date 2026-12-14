@@ -1,6 +1,6 @@
 # Target architecture
 
-Only the codec and partial build wiring exist. The following describes the
+M1a builds the dependencies and codec. Application roles remain pending. The following describes the
 approved nanopb baseline with approved local bootstrap.
 
 1. CMake builds pinned wolfSSL including wolfCrypt, wolfTPM, the separate

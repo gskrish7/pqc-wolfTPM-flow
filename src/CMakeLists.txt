@@ -1,0 +1,9 @@
+add_library(pqc_common STATIC common/enrollment_wire.c)
+target_include_directories(pqc_common PUBLIC "${CMAKE_SOURCE_DIR}/include")
+target_link_libraries(pqc_common PUBLIC ${POC_TLS_LIBS} nanopb)
+target_compile_options(pqc_common PRIVATE -Wall -Wextra -Wpedantic)
+
+
+if(TARGET fwtpm_server)
+    add_custom_target(fwtpm DEPENDS fwtpm_server)
+endif()

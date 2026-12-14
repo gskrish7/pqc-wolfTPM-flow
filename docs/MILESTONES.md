@@ -26,7 +26,7 @@ M6 precedes M5b so credentials never depend on unverified transport.
 
 M0 runs the local checks in [feasibility](../FEASIBILITY_REPORT.md), the
 baseline configure and fixture checks in [test report](TEST_REPORT.md).
-For every later entry substitute its ID in the commands below. These are
+For every later entry substitute its ID in the commands below. Until a milestone lands these are
 planned CTest labels and harness contracts, not claims of existing targets.
 Add the named tests with each increment. Build only present targets. No
 placeholder applications. Each harness creates its own fixtures from shared
@@ -36,11 +36,11 @@ cryptographic fixtures. Never depend on a previous test's state.
 
 ```sh
 id=M1a
-cmake -S . -B build/poc -DCMAKE_BUILD_TYPE=Debug -DPOC_BUILD_TESTS=ON
-cmake --build build/poc --parallel 4
-ctest --test-dir build/poc -L "^$id$" --output-on-failure --no-tests=error
+cmake -S . -B build/Debug -DCMAKE_BUILD_TYPE=Debug -DPOC_BUILD_TESTS=ON
+cmake --build build/Debug --parallel 4 --target fwtpm_server all
+ctest --test-dir build/Debug -L "^$id$" --output-on-failure --no-tests=error
 # At the boundary
-ctest --test-dir build/poc --output-on-failure --no-tests=error
+ctest --test-dir build/Debug --output-on-failure --no-tests=error
 ```
 
 Reuse the cache unless inputs change. During iteration build the affected
@@ -65,7 +65,7 @@ references until targets land. Guard missing inputs, confine paths, ignore
 generated outputs and provide Debug and Release builds. Deliver a C smoke
 test linking the three libraries, reporting versions and checking real
 wolfCrypt initialization and group availability. Build fwtpm_server too.
-Repeat the execution contract in build/release with Release. Require both
+Repeat the execution contract in build/Release with Release. Require both
 configurations to run, and an isolated missing dependency fixture to fail
 with recovery instructions. No simulator lifecycle claims here.
 
@@ -171,3 +171,7 @@ objects where available. Repeat M1a Debug/Release and the full suite through
 M9. Require identical feature selection, working demo and clean Git status.
 Verify missing pins fail clearly and cleanup preserves an unrelated file.
 Document platform, curl and unresolved upstream limits without broadening scope.
+
+With CMake 3.22–3.27 run CTest under build/Debug/tests (or Release/tests)
+to exclude automatically registered upstream tests. CMake 3.28+ supports
+disabling them from the parent directory.
