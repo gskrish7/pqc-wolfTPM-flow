@@ -18,8 +18,8 @@ approved nanopb baseline with approved local bootstrap.
 4. Under proto/enrollment.proto v1 a four-byte big-endian length precedes
    each protobuf payload. One request and one response then close. Limit
    payload to 32768 bytes, CSR to 8192, certificate to 16384, username to
-   64, password to 128 and diagnostic to 256. Define result codes and
-   default-field semantics in M1b. Fail closed on malformed input.
+   64, password to 128 and diagnostic to 256. See proto/enrollment.proto for result codes and
+   default-field semantics. Fail closed on malformed input.
 5. Validate the issued leaf and match its public key to the TPM object
    before publishing the pair. https-server reuses this provisioning code
    if identity is absent or invalid. https-client trusts the installed root

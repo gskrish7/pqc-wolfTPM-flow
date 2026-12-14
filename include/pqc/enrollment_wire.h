@@ -5,6 +5,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+enum PqcResult {
+    PQC_RESULT_OK = 0,
+    PQC_RESULT_INVALID = 1,
+    PQC_RESULT_DENIED = 2,
+    PQC_RESULT_INTERNAL = 3
+};
+
 #define PQC_ENROLLMENT_VERSION 1u
 #define PQC_ENROLLMENT_MAX_FRAME 32768u
 #define PQC_CSR_MAX_DER 8192u
@@ -41,5 +48,10 @@ bool pqc_enrollment_response_decode(const uint8_t *data, size_t data_len,
 bool pqc_frame_encode(const uint8_t *message, size_t message_len,
     uint8_t *out, size_t out_cap, size_t *out_len);
 bool pqc_frame_decode_header(const uint8_t header[4], size_t *message_len);
+
+/* Reader returns bytes transferred, zero on EOF or error. */
+typedef size_t (*PqcReader)(void *ctx, uint8_t *dst, size_t remaining);
+bool pqc_frame_read(PqcReader reader, void *ctx, uint8_t *out,
+    size_t capacity, size_t *length);
 
 #endif

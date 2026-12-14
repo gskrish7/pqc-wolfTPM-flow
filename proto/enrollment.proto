@@ -14,3 +14,8 @@ message EnrollmentResponse {
   string diagnostic = 3;
   bytes certificate_der = 4;
 }
+
+// v1 result_code: 0 success, 1 malformed request, 2 denied, 3 internal
+// error. Only success carries nonempty certificate_der. Omitted result_code
+// and diagnostic default to zero and empty per proto3. All request fields
+// must be present. Unknown fields are skipped, duplicate known fields fail.

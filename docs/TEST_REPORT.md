@@ -54,3 +54,11 @@ isolating generated wolfTPM options per binary tree and excluding two
 unbuilt upstream tests from default CTest. Both upstream tests remain
 disabled by default. Auto-selected DEVTPM was replaced with the fwTPM
 HAL before simulator use. Compile guard checks the transport.
+
+## M1b · 2026-12-14
+
+Targeted enrollment_wire passed. Debug and Release POC regressions passed
+3/3 each. tests/wire_test.c covers golden vectors, maximum fields, one-byte
+reads, truncation, unknown and duplicate tags, overflow, embedded NUL,
+version rejection, proto3 defaults and inconsistent certificate results.
+No TLS or cryptographic identity was simulated.

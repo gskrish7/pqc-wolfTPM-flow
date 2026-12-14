@@ -8,3 +8,9 @@ endif()
 add_test(NAME missing_dependency COMMAND ${CMAKE_COMMAND}
     -DROOT=${PROJECT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/missing.cmake)
 set_tests_properties(missing_dependency PROPERTIES LABELS M1a)
+
+add_executable(wire_test wire_test.c)
+target_link_libraries(wire_test PRIVATE pqc_common)
+target_compile_options(wire_test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME enrollment_wire COMMAND wire_test)
+set_tests_properties(enrollment_wire PROPERTIES LABELS M1b)

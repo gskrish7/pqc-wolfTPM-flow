@@ -110,7 +110,9 @@ bool pqc_enrollment_request_decode(const uint8_t *data, size_t data_len,
         bool eof = false;
         if (!pb_decode_tag(&ctx, &wire, &tag, &eof))
             return false;
-        if (tag < 1u || tag > 4u) {
+        if (tag == 0u || tag > 0x1fffffffu)
+            return false;
+        if (tag > 4u) {
             if (!pb_skip_field(&ctx, wire))
                 return false;
             continue;
@@ -148,6 +150,14 @@ bool pqc_enrollment_request_decode(const uint8_t *data, size_t data_len,
            message->csr_der_len > 0u;
 }
 
+static bool valid_response(const PqcEnrollmentResponse *message)
+{
+    return message->protocol_version == PQC_ENROLLMENT_VERSION &&
+           message->result_code <= PQC_RESULT_INTERNAL &&
+           ((message->result_code == PQC_RESULT_OK) ==
+            (message->certificate_der_len > 0u));
+}
+
 bool pqc_enrollment_response_encode(const PqcEnrollmentResponse *message,
     uint8_t *out, size_t out_cap, size_t *out_len)
 {
@@ -155,7 +165,7 @@ bool pqc_enrollment_response_encode(const PqcEnrollmentResponse *message,
 
     if (message == NULL || out == NULL || out_len == NULL ||
             out_cap > PB_SIZE_MAX || message->certificate_der_len > PQC_CERT_MAX_DER ||
-            message->protocol_version != PQC_ENROLLMENT_VERSION)
+            !valid_response(message))
         return false;
     pb_init_encode_ctx_for_buffer(&ctx, out, (pb_size_t)out_cap);
     if (!encode_uint32(&ctx, 1u, message->protocol_version) ||
@@ -186,7 +196,9 @@ bool pqc_enrollment_response_decode(const uint8_t *data, size_t data_len,
         bool eof = false;
         if (!pb_decode_tag(&ctx, &wire, &tag, &eof))
             return false;
-        if (tag < 1u || tag > 4u) {
+        if (tag == 0u || tag > 0x1fffffffu)
+            return false;
+        if (tag > 4u) {
             if (!pb_skip_field(&ctx, wire))
                 return false;
             continue;
@@ -218,9 +230,7 @@ bool pqc_enrollment_response_decode(const uint8_t *data, size_t data_len,
             return false;
         }
     }
-    return (seen & 0x0eu) == 0x0eu &&
-           message->protocol_version == PQC_ENROLLMENT_VERSION &&
-           (message->result_code != 0u || message->certificate_der_len > 0u);
+    return valid_response(message);
 }
 
 bool pqc_frame_encode(const uint8_t *message, size_t message_len,
@@ -249,5 +259,30 @@ bool pqc_frame_decode_header(const uint8_t header[4], size_t *message_len)
     if (len == 0u || len > PQC_ENROLLMENT_MAX_FRAME)
         return false;
     *message_len = len;
+    return true;
+}
+
+static bool read_exact(PqcReader reader, void *ctx, uint8_t *dst, size_t left)
+{
+    while (left) {
+        size_t n = reader(ctx, dst, left);
+        if (!n || n > left)
+            return false;
+        dst += n;
+        left -= n;
+    }
+    return true;
+}
+
+bool pqc_frame_read(PqcReader reader, void *ctx, uint8_t *out,
+    size_t capacity, size_t *length)
+{
+    uint8_t header[4];
+    size_t len;
+    if (!reader || !out || !length || !read_exact(reader, ctx, header, 4) ||
+        !pqc_frame_decode_header(header, &len) || len > capacity ||
+        !read_exact(reader, ctx, out, len))
+        return false;
+    *length = len;
     return true;
 }
