@@ -24,6 +24,13 @@ if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
     target_compile_definitions(corrupt_server PRIVATE PQC_SERVER PQC_PAGE="${PROJECT_SOURCE_DIR}/www/index.html")
     target_link_libraries(corrupt_server PRIVATE pqc_common)
     target_link_options(corrupt_server PRIVATE -Wl,--wrap=wolfTPM2_CryptoDevCb)
+    find_program(POC_CURL curl)
+    add_test(NAME integration COMMAND network_test "$<TARGET_FILE:pki-root>"
+        "$<TARGET_FILE:enrollment-server>" "$<TARGET_FILE:enrollment-client>"
+        "$<TARGET_FILE:https-server>" "$<TARGET_FILE:https-client>" "$<TARGET_FILE:corrupt_server>"
+        "$<IF:$<BOOL:${POC_CURL}>,${POC_CURL},no-curl>")
+    set_tests_properties(integration PROPERTIES LABELS M8 RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 60)
     add_test(NAME https COMMAND network_test "$<TARGET_FILE:pki-root>"
         "$<TARGET_FILE:enrollment-server>" "$<TARGET_FILE:enrollment-client>"
         "$<TARGET_FILE:https-server>" "$<TARGET_FILE:https-client>" "$<TARGET_FILE:corrupt_server>")

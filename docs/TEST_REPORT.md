@@ -158,3 +158,25 @@ client accepted the transcript with the verified ML-DSA-44 leaf. A test-only
 link wrapper flipped one bit after real TPM signing. The client rejected
 that handshake (-229). Disjoint groups failed before signing. With fwTPM
 stopped the server failed closed. No cross-process attestation is implied.
+
+## M8 · 2026-12-14
+
+Integration passed 1/1. Isolated 13/13, ordinary Debug/Release 3/3.
+Two clean runs served the same page in each mode, preserving the leaf inode
+across a simulator restart. A swapped listener certificate failed to start
+without enrollment, then was replaced successfully when enrollment returned.
+
+curl 8.18.0 uses OpenSSL 3.5.5. The host denied binding 443. The runner
+preserved the URL and IP verification with --connect-to 127.0.0.1:443:127.0.0.1:18444
+and --cacert pki-root/root-ca.crt.pem from the fixture state directory.
+
+| HTTPS server | curl option | Result |
+|---|---|---|
+| ecdhe | default groups | HTTP 200, secp256r1 |
+| ml-kem-512 | default groups | exit 35, handshake failure, server -503 before TPM sign |
+| ml-kem-512 | --curves MLKEM512 | HTTP 200, MLKEM512 |
+
+Both successes reported verified TLSv1.3, TLS_AES_256_GCM_SHA384 and
+id-ml-dsa-44 with corresponding TPM callback evidence. Default group
+selection is the limitation. The installed backend supports both modes
+explicitly. A custom wolfSSL curl build was unnecessary and was not attempted.

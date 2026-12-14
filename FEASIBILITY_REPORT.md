@@ -49,7 +49,7 @@ docs/fwtpm/usage.md, S README.md and CMakeLists.txt, N README.md and src/pb_*.c.
 | 10. ML-DSA TLS | SUPPORTED | T examples/tls/tls_server.c selects -mldsa=44 with TLS 1.3. Test actual negotiated signature and peer validation. |
 | 11. Standalone ML-KEM-512 | SUPPORTED | S wolfssl/ssl.h WOLFSSL_ML_KEM_512 = 512, src/tls.c and T examples/tls/tls_client.c. Set WOLFSSL_TLS_NO_MLKEM_STANDALONE=no. T mlkem_encap.c alone cannot prove TLS. |
 | 12. ECDHE | SUPPORTED | S src/tls.c WOLFSSL_ECC_SECP256R1. Force one group per run. |
-| 13. curl | NOT VERIFIED | Local curl -V identifies OpenSSL. Require M8 connection evidence for each mode. |
+| 13. curl | PARTIALLY SUPPORTED | M8 OpenSSL curl succeeded with P-256 and explicit MLKEM512. Default ML-KEM-only handshake failed. |
 | 14. CMake | PARTIALLY SUPPORTED | CMake cache enables CERTGEN, CERTREQ, CERTEXT, CRYPTOCB, TLS13, MLDSA and MLKEM under WOLFSSL_ prefix. Baseline configure failure fixed in M1a. Debug and Release smoke tests pass. Verify linked features and private key IDs at runtime. |
 
 T examples/keygen/{keygen,keyload}.c show CreateKey and LoadKey patterns.

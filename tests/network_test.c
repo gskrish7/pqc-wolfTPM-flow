@@ -2,6 +2,7 @@
 #include "pqc/enroll.h"
 #include "pqc/lifecycle.h"
 #include <stdio.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/random.h>
@@ -134,10 +135,105 @@ static int https(char **argv)
     return 0;
 }
 
+static int curl_run(const char *curl, const char *server_path, const char *mode, int direct, int force)
+{
+    pid_t server = start_server(server_path,mode);
+    CHECK(server > 0);
+    pid_t pid = fork();
+    CHECK(pid >= 0);
+    if (!pid) {
+        char *args[20] = {"curl","-q","-v","--noproxy","*","--max-time","5",
+            "--cacert","pki-root/root-ca.crt.pem"};
+        int i = 9;
+        if (!direct) {
+            args[i++] = "--connect-to";
+            args[i++] = "127.0.0.1:443:127.0.0.1:18444";
+        }
+        if (force) {
+            args[i++] = "--curves";
+            args[i++] = "MLKEM512";
+        }
+        args[i++] = "https://127.0.0.1/index.html";
+        args[i] = NULL;
+        unsetenv("PQC_PARENT_AUTH");
+        unsetenv("PQC_LISTENER_AUTH");
+        unsetenv("PQC_ROOT_AUTH");
+        unsetenv("PQC_DEVICE_AUTH");
+        unsetenv("PQC_DEMO_PASSWORD");
+        execv(curl,args);
+        _exit(127);
+    }
+    int result = finish(pid);
+    int status;
+    if (result && waitpid(server,&status,WNOHANG) == server)
+        status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    else {
+        if (result)
+            kill(server,SIGTERM);
+        status = finish(server);
+    }
+    fprintf(stderr,"curl %s port=%d force=%d exit=%d server=%d\n",
+        mode,direct ? 443 : 18444,force,result,status);
+    CHECK(result != 127 && result >= 0 && (result || status == 0));
+    return 0;
+}
+
+static int integration(char **argv, int curl_enabled)
+{
+    const char *path = "enrollment-client/device.crt.pem";
+    const char *modes[] = {"ecdhe","ml-kem-512"};
+    CHECK(!setenv("PQC_HTTPS_PORT","18444",1));
+    for (int run=0; run<2; run++) {
+        if (run)
+            CHECK(!setup(argv));
+        pid_t enrollment = start_server(argv[2],NULL);
+        CHECK(enrollment > 0);
+        struct stat first, second;
+        for (int i=0; i<2; ++i) {
+            pid_t server = start_server(argv[4],modes[i]);
+            CHECK(server > 0);
+            if (!i)
+                CHECK(!finish(enrollment));
+            CHECK(!call(argv[5],"--key-exchange",modes[i]) && !finish(server));
+            CHECK(!stat(path,i ? &second : &first));
+            if (!i)
+                CHECK(!pqc_stop() && !pqc_start(false));
+        }
+        CHECK(first.st_ino == second.st_ino);
+    }
+    /* A valid certificate for the wrong key and purpose must not be used. */
+    FILE *from = fopen("enrollment-server/listener.crt.pem","rb");
+    FILE *to = fopen(path,"wb");
+    CHECK(from && to);
+    int c;
+    while ((c = fgetc(from)) != EOF)
+        CHECK(fputc(c,to) != EOF);
+    CHECK(!fclose(from) && !fclose(to));
+    CHECK(call(argv[4],"--key-exchange",modes[0]) == 1);
+    pid_t enrollment = start_server(argv[2],NULL);
+    CHECK(enrollment > 0);
+    pid_t server = start_server(argv[4],modes[0]);
+    CHECK(server > 0 && !finish(enrollment));
+    CHECK(!call(argv[5],"--key-exchange",modes[0]) && !finish(server));
+    if (curl_enabled) {
+        CHECK(!call(argv[7],"-V",NULL));
+        int fd = pqc_listen(443);
+        if (fd >= 0) {
+            close(fd);
+            CHECK(!setenv("PQC_HTTPS_PORT","443",1));
+        }
+        CHECK(!curl_run(argv[7],argv[4],modes[0],fd >= 0,0));
+        CHECK(!curl_run(argv[7],argv[4],modes[1],fd >= 0,0));
+        CHECK(!curl_run(argv[7],argv[4],modes[1],fd >= 0,1));
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
-    CHECK((argc == 4 || argc == 7) && !pqc_claim());
-    int rc = setup(argv) || (argc == 4 ? test_exchange(argv) : https(argv));
+    CHECK((argc == 4 || argc == 7 || argc == 8) && !pqc_claim());
+    int rc = setup(argv) || (argc == 4 ? test_exchange(argv) :
+        argc == 7 ? https(argv) : integration(argv,strcmp(argv[7],"no-curl")));
     if (pqc_clean())
         rc = 1;
     pqc_release();
