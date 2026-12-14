@@ -45,7 +45,7 @@ docs/fwtpm/usage.md, S README.md and CMakeLists.txt, N README.md and src/pb_*.c.
 | 6. Framing | SUPPORTED | src/common/enrollment_wire.c passed limited fixtures. M1b and M5b cover partial reads and schema defaults. |
 | 7. Account policy | SUPPORTED | proto/enrollment.proto has credentials. M5a offline policy tested. M5b verified bootstrap. |
 | 8. CA issuance | SUPPORTED | T gen_pqc_certs.c separates leaf and issuer. M5a verifies issued leaves with distinct subject and issuer keys. |
-| 9. TPM CertificateVerify | PARTIALLY SUPPORTED | T examples/tls/tls_server.c uses wolfSSL_CTX_use_PrivateKey_Id and crypto callbacks. Prove authorized key loading and correlate handshake to TPM activity. |
+| 9. TPM CertificateVerify | SUPPORTED | T examples/tls/tls_server.c uses wolfSSL_CTX_use_PrivateKey_Id and crypto callbacks. M7 correlated a TPM sign with the TLS context and rejected signature corruption. |
 | 10. ML-DSA TLS | SUPPORTED | T examples/tls/tls_server.c selects -mldsa=44 with TLS 1.3. Test actual negotiated signature and peer validation. |
 | 11. Standalone ML-KEM-512 | SUPPORTED | S wolfssl/ssl.h WOLFSSL_ML_KEM_512 = 512, src/tls.c and T examples/tls/tls_client.c. Set WOLFSSL_TLS_NO_MLKEM_STANDALONE=no. T mlkem_encap.c alone cannot prove TLS. |
 | 12. ECDHE | SUPPORTED | S src/tls.c WOLFSSL_ECC_SECP256R1. Force one group per run. |

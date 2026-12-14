@@ -109,10 +109,35 @@ static int test_exchange(char **argv)
     return 0;
 }
 
+static int https(char **argv)
+{
+    CHECK(!setenv("PQC_HTTPS_PORT","18444",1));
+    pid_t enrollment = start_server(argv[2],NULL);
+    CHECK(enrollment > 0);
+    const char *modes[] = {"ecdhe","ml-kem-512"};
+    for (int i=0; i<2; ++i) {
+        pid_t server = start_server(argv[4],modes[i]);
+        CHECK(server > 0);
+        if (!i)
+            CHECK(!finish(enrollment));
+        CHECK(!call(argv[5],"--key-exchange",modes[i]));
+        CHECK(!finish(server));
+    }
+    pid_t server = start_server(argv[4],modes[0]);
+    CHECK(server > 0 && call(argv[5],"--key-exchange",modes[1]) == 1);
+    CHECK(finish(server) == 1);
+    server = start_server(argv[6],modes[0]);
+    CHECK(server > 0 && call(argv[5],"--key-exchange",modes[0]) == 1);
+    CHECK(finish(server) == 1);
+    CHECK(!pqc_stop());
+    CHECK(call(argv[4],"--key-exchange",modes[0]) == 1);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
-    CHECK(argc == 4 && !pqc_claim());
-    int rc = setup(argv) || test_exchange(argv);
+    CHECK((argc == 4 || argc == 7) && !pqc_claim());
+    int rc = setup(argv) || (argc == 4 ? test_exchange(argv) : https(argv));
     if (pqc_clean())
         rc = 1;
     pqc_release();

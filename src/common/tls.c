@@ -1,4 +1,5 @@
 #include "pqc/tls.h"
+#include "pqc/enroll.h"
 #include "pqc/peer.h"
 #include <wolfssl/wolfcrypt/cryptocb.h>
 #include <wolfssl/wolfcrypt/asn_public.h>
@@ -17,6 +18,10 @@ static int sign_tls(int id, wc_CryptoInfo *info, void *ctx)
         info->pk.pqc_sign.type != WC_PQC_SIG_TYPE_MLDSA)
         return CRYPTOCB_UNAVAILABLE;
     PqcTls *tls = (PqcTls *)((byte *)ctx - offsetof(PqcTls, callback));
+    static const char purpose[] = "TLS 1.3, server CertificateVerify";
+    if (!info->pk.pqc_sign.in || info->pk.pqc_sign.inlen < 64 + sizeof(purpose) ||
+        memcmp(info->pk.pqc_sign.in + 64, purpose, sizeof(purpose)))
+        return WC_HW_E;
     if (wolfTPM2_CryptoDevCb(id,info,ctx))
         return WC_HW_E;
     ++tls->signs;
@@ -104,12 +109,31 @@ static int server_identity(PqcTls *tls, int enrollment)
         sizeof(key_id)-1,tls->callback_id) == WOLFSSL_SUCCESS ? 0 : -1;
 }
 
+static int negotiated(PqcTls *tls, int group)
+{
+    const char *curve = wolfSSL_get_curve_name(tls->ssl);
+    fprintf(stderr, "%s group=%s suite=%s CertificateVerify=ML-DSA-44 %s\n",
+        wolfSSL_get_version(tls->ssl), curve ? curve : "unknown",
+        wolfSSL_get_cipher(tls->ssl), tls->signs ? "TPM sign succeeded" : "peer verified");
+    return curve && !strcmp(curve, group == WOLFSSL_ML_KEM_512 ? "ML_KEM_512" : "SECP256R1");
+}
+
 int pqc_accept(PqcTls *tls, int server, int enrollment, int group)
 {
     *tls = (PqcTls){.fd=-1,.callback_id=INVALID_DEVID};
     tls->ctx = wolfSSL_CTX_new(wolfTLSv1_3_server_method());
-    if (!tls->ctx || wolfSSL_CTX_set_groups(tls->ctx,&group,1) != WOLFSSL_SUCCESS ||
-        server_identity(tls,enrollment) || !(tls->ssl = wolfSSL_new(tls->ctx)))
+    if (!tls->ctx || wolfSSL_CTX_set_groups(tls->ctx,&group,1) != WOLFSSL_SUCCESS)
+        goto fail;
+    if (server_identity(tls,enrollment)) {
+        pqc_tls_close(tls);
+        if (enrollment || pqc_enroll(0))
+            return -1;
+        tls->ctx = wolfSSL_CTX_new(wolfTLSv1_3_server_method());
+        if (!tls->ctx || wolfSSL_CTX_set_groups(tls->ctx,&group,1) != WOLFSSL_SUCCESS ||
+            server_identity(tls,0))
+            goto fail;
+    }
+    if (!(tls->ssl = wolfSSL_new(tls->ctx)))
         goto fail;
     puts("Listening on loopback");
     fflush(stdout);
@@ -117,7 +141,7 @@ int pqc_accept(PqcTls *tls, int server, int enrollment, int group)
     if (!attach(tls))
         goto fail;
     int rc = wolfSSL_accept(tls->ssl);
-    if (rc == WOLFSSL_SUCCESS && tls->signs == 1)
+    if (rc == WOLFSSL_SUCCESS && tls->signs == 1 && negotiated(tls,group))
         return 0;
     fprintf(stderr,"TLS accept error %d, TPM signatures %u\n",
         wolfSSL_get_error(tls->ssl,rc),tls->signs);
@@ -154,7 +178,7 @@ int pqc_connect(PqcTls *tls, unsigned port, const char *name, int group)
     WOLFSSL_X509_CHAIN *chain = wolfSSL_get_peer_chain(tls->ssl);
     if (chain && wolfSSL_get_chain_count(chain) > 0 &&
         !pqc_verify_peer(ca,n,wolfSSL_get_chain_cert(chain,0),
-            wolfSSL_get_chain_length(chain,0),name,NULL,time(NULL)))
+            wolfSSL_get_chain_length(chain,0),name,NULL,time(NULL)) && negotiated(tls,group))
         return 0;
 fail:
     pqc_tls_close(tls);

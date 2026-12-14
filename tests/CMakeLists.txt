@@ -20,6 +20,15 @@ if(TARGET pqc-env AND POC_ARTIFACT_DIR STREQUAL "${CMAKE_BINARY_DIR}/state"
         AND POC_FWTPM_DIR STREQUAL "${CMAKE_BINARY_DIR}/state/fwtpm")
     add_executable(network_test network_test.c)
     target_link_libraries(network_test PRIVATE pqc_common)
+    add_executable(corrupt_server ../src/https.c corrupt.c)
+    target_compile_definitions(corrupt_server PRIVATE PQC_SERVER PQC_PAGE="${PROJECT_SOURCE_DIR}/www/index.html")
+    target_link_libraries(corrupt_server PRIVATE pqc_common)
+    target_link_options(corrupt_server PRIVATE -Wl,--wrap=wolfTPM2_CryptoDevCb)
+    add_test(NAME https COMMAND network_test "$<TARGET_FILE:pki-root>"
+        "$<TARGET_FILE:enrollment-server>" "$<TARGET_FILE:enrollment-client>"
+        "$<TARGET_FILE:https-server>" "$<TARGET_FILE:https-client>" "$<TARGET_FILE:corrupt_server>")
+    set_tests_properties(https PROPERTIES LABELS M7 RUN_SERIAL TRUE
+        WORKING_DIRECTORY "${POC_ARTIFACT_DIR}" TIMEOUT 45)
     add_test(NAME enrollment COMMAND network_test "$<TARGET_FILE:pki-root>"
         "$<TARGET_FILE:enrollment-server>" "$<TARGET_FILE:enrollment-client>")
     set_tests_properties(enrollment PROPERTIES LABELS M5b RUN_SERIAL TRUE

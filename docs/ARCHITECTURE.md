@@ -116,3 +116,14 @@ The client validates enrollment.test before encoding credentials. The server
 releases its TLS signing slot before loading the CA for issuance. The client
 validates the response before atomically replacing the certificate. Cleanup
 also covers enrollment-server/.pending.
+
+## M7 HTTPS
+
+Run src/https-server and src/https-client with matching --key-exchange
+ecdhe or --key-exchange ml-kem-512. Each handles one connection. Port 443
+is the default. Override both with PQC_HTTPS_PORT for unprivileged use.
+If the leaf is missing or invalid, the server invokes common enrollment
+before accepting a connection. Start the enrollment listener first.
+The HTTP demo handles only GET /index.html and the reference client compares
+the response to the local page. The server reports the actual signing
+callback and the client checks the handshake and the negotiated group.

@@ -146,3 +146,15 @@ verified the separate enrollment.test listener and enrolled device chain.
 The network test rejects a wrong password and truncated frame, fails TLS for
 wrong DNS identity or a replaced trust root and checks that the prior leaf
 inode survives. Credentials are constructed only after peer verification.
+
+## M7 · 2026-12-14
+
+https passed 1/1. Isolated 12/12, ordinary Debug/Release 3/3.
+Automatic enrollment on first run and reuse on the second served the exact
+index page. Both peers reported TLSv1.3 and TLS_AES_256_GCM_SHA384 with
+SECP256R1 then ML_KEM_512. Exactly one successful TPM ML-DSA signing callback
+per full handshake checked the TLS server CertificateVerify context. The
+client accepted the transcript with the verified ML-DSA-44 leaf. A test-only
+link wrapper flipped one bit after real TPM signing. The client rejected
+that handshake (-229). Disjoint groups failed before signing. With fwTPM
+stopped the server failed closed. No cross-process attestation is implied.
