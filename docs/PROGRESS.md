@@ -1,6 +1,17 @@
 # Session handoff · 2026-12-15
 
-## Demo tracing after 1506127
+## Current handoff
+
+Documentation refresh only. Updated the project prompt, README and six
+engineering documents to cover the validated trace, its limits and regression
+steps. No runtime changes or new blockers. For a new request, start with
+the resume checklist below. For trace work use the
+[regression procedure](MILESTONES.md#demo-trace-regression).
+
+Local links, README log filtering and Git whitespace checks passed.
+No runtime tests rerun for the documentation refresh.
+
+## Demo tracing · 20e1003
 
 M0–M10 remain complete. Updated tests/run_demo.sh, tests/network_test.c,
 include/pqc and src tracing and call sites, README and test report.
@@ -11,7 +22,7 @@ and inspect the newest logs/*.log for paired calls by family and process.
 External CLI internals remain outside trace coverage.
 
 **M0 through M10 are implemented and validated locally.** No pending
-implementation step or approval. No pushes. Use git log -14 --oneline for
+implementation step or approval. No pushes. Use `git log --oneline` for
 the checkpoints. M10 is 87a4fd4. The approved design
 uses nanopb over TLS, a separate TPM-backed enrollment listener issued by
 pki-root, and option A (distinct environment-provided authorization secrets).

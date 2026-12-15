@@ -170,3 +170,17 @@ For engineering work, start with [session status](docs/PROGRESS.md),
 and [decisions](docs/DECISIONS.md). Keep generated keys, NV and logs out
 of commits. This single-host demo has no hardware isolation or remote
 attestation and keeps the issuing root online.
+
+## Inspect a demo trace
+
+Use the log path printed by the runner. For example, from the repository root
+in Bash, select the latest timestamped log and follow key creation.
+
+```bash
+logs=(logs/*.log)
+grep -E ' (REQUEST|RESPONSE) (wolfTPM2_CreateKey|TPM2_Create)( |$)' "${logs[-1]}"
+```
+
+See [trace boundaries](docs/ARCHITECTURE.md#demo-trace-boundaries) for
+return codes and [regression checks](docs/MILESTONES.md#demo-trace-regression)
+for validation.

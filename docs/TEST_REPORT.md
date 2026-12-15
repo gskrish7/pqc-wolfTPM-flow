@@ -1,6 +1,12 @@
 # Test report
 
-## API logging · 2026-12-15
+## Documentation refresh · 2026-12-15
+
+Local Markdown targets and anchors passed validation. The README filter
+matched 12 key creation records in the saved demo log across the three roles.
+No application code changed. The runtime results below are from the prior run.
+
+## API logging · 2026-12-15 · 20e1003
 
 An initial 13/14 run exposed a curl retry race during server cleanup.
 With bounded shutdown waiting, M8 passed four consecutive runs.

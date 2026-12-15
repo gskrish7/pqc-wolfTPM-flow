@@ -187,3 +187,21 @@ cmake --build build/lifecycle --parallel 6
 ctest --test-dir build/lifecycle -L M2 --no-tests=error --output-on-failure
 ctest --test-dir build/lifecycle --no-tests=error --output-on-failure
 ```
+
+## Demo trace regression
+
+Completed after M10 in `20e1003`. Recheck after changes to crypto call sites,
+the TPM transport or the runner. Allow 0.5–1 hour for a manual review.
+
+1. With pinned dependencies and loopback available, run
+   `./tests/run_demo.sh --tests`. Require all 14 tests and a successful demo.
+2. Inspect the reported log. Match REQUEST and RESPONSE counts by process,
+   family and operation. Check wrapper and native results separately.
+   Verify public OpenSSL text and the final exit status. Counts can vary.
+3. Check for split records, successful build chatter, private key headers
+   and credential assignments. Treat a match as a review failure.
+4. Run `./tests/run_demo.sh --no-curl` when changing tool selection.
+   Expect no live curl records. The optional test suite has its own curl check.
+
+The fixture uses fwTPM. These checks cannot establish hardware behavior or
+coverage inside external libraries.

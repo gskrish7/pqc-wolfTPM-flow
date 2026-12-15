@@ -536,3 +536,13 @@ A successful ML-DSA certificate verification does not prove ML-DSA TLS authentic
 Require separate environment-provided storage parent and role secrets.
 Fail closed on missing credentials. Never persist those inputs in project
 files or log them. See [authorization contract](DECISIONS.md).
+
+## Demo observability after M10
+
+Keep the runner at `tests/run_demo.sh`. Write a private timestamped log in
+`logs/` with phase progress, public key, CSR and certificate text, and final
+status. Suppress successful build output. Retain failure diagnostics.
+Identify each observed application crypto call by API family and operation
+and record its request and result. Include native TPM command and response
+metadata. Keep payloads, private keys and authorization data out of traces.
+Label external tools at the CLI boundary. Document any coverage gaps.

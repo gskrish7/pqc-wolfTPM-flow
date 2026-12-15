@@ -147,3 +147,18 @@ listeners have limited availability and socket timeouts do not impose a
 whole-session deadline. The supervisor assumes cooperating local clients.
 Quiesce clients before cleanup or reset. A crash can leave files requiring
 inspection. Never point an isolated test configuration at live identities.
+
+## Demo trace boundaries
+
+The runner enables `PQC_CRYPTO_TRACE=1` after optional CTest execution.
+The application hooks in `include/pqc/api_trace.h` and `src/common/api_trace.c`
+record family, process, caller, function and result. Return conventions vary
+by function. A positive result can represent a byte count or success.
+
+The observer in `src/common/tpm_trace.c` follows the fwTPM TIS FIFO through
+the existing I/O callback. It assembles the ten-byte TPM headers across
+transfers. A wolfTPM wrapper can issue several native commands. For example,
+an already initialized TPM may return `0x100` to Startup while wrapper
+initialization succeeds. Follow the process and role when reading interleaved
+exchanges. OpenSSL and curl run separately. Their exit codes describe the
+tool invocation. The runner buffers curl diagnostics to preserve line boundaries.

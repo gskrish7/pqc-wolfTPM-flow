@@ -57,3 +57,12 @@ socket address. Device localhost certificates cannot authenticate this service.
 TLS 1.3 uses P-256 and TPM ML-DSA-44 on this hop. SESSION_CERTS exposes the
 actual peer DER for M6 checks. A single local account runs this POC and owns
 the private directories. This setup does not isolate roles at the OS level.
+
+## Demo tracing at application and TPM boundaries · 20e1003
+
+Use opt-in call tracing and native TPM headers to distinguish wrapper
+results from device responses. Raw packet dumps risk exposing authorization
+data. Instrumenting vendored libraries would complicate pin updates.
+Keep the hooks in project code and identify command-line tools separately.
+When adding a crypto call, check its return convention and extend coverage
+without evaluating arguments twice or exposing buffers.
