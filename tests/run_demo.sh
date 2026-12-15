@@ -6,10 +6,11 @@ umask 077
 
 usage() {
     cat <<'HELP'
-Usage: test/run_demo.sh [--tests] [--no-curl]
+Usage: tests/run_demo.sh [--tests] [--no-curl]
   --tests    Run the full isolated CTest suite before the live demo.
   --no-curl  Skip the live curl comparison (CTest has its own curl check).
 Each run replaces generated identities and TPM state under build/run-demo/state.
+Verbose output and OpenSSL public details are saved in logs/<UTC timestamp>.log.
 Requires Bash, CMake, Make, a C compiler, flock, OpenSSL and loopback access.
 HELP
 }
@@ -26,9 +27,24 @@ for arg in "$@"; do
 done
 
 die() { printf 'Demo failed: %s\n' "$*" >&2; exit 1; }
-step() { printf '\n== %s ==\n' "$*"; }
+step() { printf '\n[%s] %s\n' "$(date -u +%FT%TZ)" "$*"; }
+show_certificate() {
+    local label=$1 file=$2
+    step "$label certificate"
+    openssl x509 -in "$file" -noout -text
+    step "$label public key"
+    openssl x509 -in "$file" -noout -pubkey | openssl pkey -pubin -noout -text
+}
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 root=$(pwd -P)
+[[ ! -L "$root/logs" ]] || die 'Refusing symlink logs'
+mkdir -p "$root/logs"
+log="$root/logs/$(date -u +%Y%m%dT%H%M%S.%NZ).log"
+(set -C; : >"$log") || die "Cannot create $log"
+exec 3>&1 4>&2
+exec > >(tee -a "$log") 2>&1
+logger_pid=$!
+printf 'Demo log: %s\n' "$log"
 build="$root/build/run-demo"
 state="$build/state"
 bin="$build/src"
@@ -56,20 +72,25 @@ stop_server() {
     if [[ -n $server_pid ]]; then
         kill -TERM "$server_pid" 2>/dev/null || :
         wait "$server_pid" 2>/dev/null || :
+        cat "$server_log"
         server_pid=
     fi
 }
 cleanup() {
     local result=$?
     trap - EXIT INT TERM HUP
+    set +e
     stop_server
     if [[ -n $env_pid ]]; then
         kill -TERM "$env_pid" 2>/dev/null || :
         wait "$env_pid" || result=1
+        step 'fwTPM supervisor output'
+        cat "$build/simulator.log"
     fi
-    if ((result)); then
-        printf 'Demo exited with status %d. Logs are under %s\n' "$result" "$build" >&2
-    fi
+    step "Demo exit status $result"
+    printf 'Demo log: %s\n' "$log"
+    exec 1>&3 2>&4 3>&- 4>&-
+    wait "$logger_pid" || result=1
     exit "$result"
 }
 trap cleanup EXIT
@@ -84,7 +105,6 @@ wait_ready() {
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.05
     done
-    cat "$log" >&2
     die "Did not receive '$message'"
 }
 finish_server() {
@@ -103,15 +123,14 @@ start_https() {
 }
 
 step '1/6  Build pinned C dependencies and applications'
+openssl version
 for path in external/wolfTPM/CMakeLists.txt external/wolfssl/CMakeLists.txt external/nanopb/src/pb_common.c; do
     [[ -f $path ]] || die 'Initialize missing pins with git submodule update --init --depth 1'
 done
 cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Debug \
     -DPOC_ARTIFACT_DIR="$state" -DPOC_FWTPM_DIR="$state/fwtpm" \
-    -DPOC_WITH_TPM=ON -DPOC_BUILD_TESTS=ON >"$build/configure.log" 2>&1 ||
-    { tail -40 "$build/configure.log" >&2; die 'Configuration failed'; }
-cmake --build "$build" --parallel 6 >"$build/build.log" 2>&1 ||
-    { tail -40 "$build/build.log" >&2; die 'Build failed'; }
+    -DPOC_WITH_TPM=ON -DPOC_BUILD_TESTS=ON
+cmake --build "$build" --parallel 6
 if ((tests)); then
     ctest --test-dir "$build" --output-on-failure --no-tests=error -L '^M'
 fi
@@ -137,28 +156,35 @@ openssl verify -check_ss_sig -CAfile "$ca" "$ca"
 openssl verify -CAfile "$ca" -verify_hostname enrollment.test \
     "$state/enrollment-server/listener.crt.pem"
 
+show_certificate 'Root CA' "$ca"
+show_certificate 'Enrollment listener' "$state/enrollment-server/listener.crt.pem"
+
 step '4/6  Generate the TPM device CSR and enroll over nanopb/TLS'
 PQC_PARENT_AUTH=$parent PQC_DEVICE_AUTH=$device "$bin/enrollment-client" --csr-only
-openssl req -inform DER -in "$device_dir/device.csr.der" -noout -subject -verify
+step 'Device certificate signing request'
+openssl req -inform DER -in "$device_dir/device.csr.der" -noout -text -verify
+step 'CSR public key'
+openssl req -inform DER -in "$device_dir/device.csr.der" -noout -pubkey |
+    openssl pkey -pubin -noout -text
 : >"$server_log"
 PQC_PARENT_AUTH=$parent PQC_ROOT_AUTH=$root_auth PQC_LISTENER_AUTH=$listener \
     PQC_DEMO_PASSWORD=$password "$bin/enrollment-server" >"$server_log" 2>&1 &
 server_pid=$!
 wait_ready "$server_pid" "$server_log" 'Listening on loopback'
 PQC_PARENT_AUTH=$parent PQC_DEVICE_AUTH=$device PQC_DEMO_PASSWORD=$password \
-    "$bin/enrollment-client" || { cat "$server_log" >&2; die 'Enrollment failed'; }
+    "$bin/enrollment-client" || die 'Enrollment failed'
 finish_server
 unset root_auth listener password
 leaf="$device_dir/device.crt.pem"
 openssl verify -CAfile "$ca" -purpose sslserver -verify_ip 127.0.0.1 "$leaf"
-openssl x509 -in "$leaf" -noout -subject -issuer -ext subjectAltName
+show_certificate 'Enrolled device' "$leaf"
 
 step '5/6  Verify HTTPS with the wolfSSL reference client'
 for mode in ml-kem-512 ecdhe; do
     printf '\nKey exchange: %s\n' "$mode"
     start_https "$mode"
     "$bin/https-client" --key-exchange "$mode" ||
-        { cat "$server_log" >&2; die "HTTPS failed for $mode"; }
+        die "HTTPS failed for $mode"
     finish_server
 done
 
@@ -171,7 +197,7 @@ if ((curl_demo)) && command -v curl >/dev/null; then
         curves=()
         if [[ $mode == ml-kem-512 ]]; then curves=(--curves MLKEM512); fi
         start_https "$mode"
-        if curl -q -fsS --noproxy '*' --max-time 10 --cacert "$ca" \
+        if curl -q -vfsS --noproxy '*' --max-time 10 --cacert "$ca" \
             --connect-to "127.0.0.1:443:127.0.0.1:$PQC_HTTPS_PORT" \
             "${curves[@]}" https://127.0.0.1/index.html -o "$build/curl.html"; then
             finish_server
@@ -180,7 +206,6 @@ if ((curl_demo)) && command -v curl >/dev/null; then
         else
             rc=$?
             stop_server
-            cat "$server_log" >&2
             printf 'curl %s failed (exit %d)\n' "$mode" "$rc" >&2
             curl_result='one or more failures'
         fi

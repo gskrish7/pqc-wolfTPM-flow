@@ -46,7 +46,12 @@ and the [security review](ARCHITECTURE.md) for scope and residual risks.
 
 ## Post-M10 demo runner
 
-Added test/run_demo.sh and updated README, this handoff and TEST_REPORT.
-Use ./test/run_demo.sh for a live run or ./test/run_demo.sh --tests for
+Added tests/run_demo.sh and updated README, this handoff and TEST_REPORT.
+Use ./tests/run_demo.sh for a live run or ./tests/run_demo.sh --tests for
 the suite and demo. Both passed. Keep build/run-demo/state reserved for
 the runner. Its disposable credentials cannot be recovered after exit.
+
+The runner now lives in tests/ and the empty singular directory was removed.
+README, .gitignore and test evidence reflect the new location. Each demo logs
+verbose progress and public OpenSSL dumps in logs/<UTC timestamp>.log.
+The relocated --tests run and transcript verification passed.

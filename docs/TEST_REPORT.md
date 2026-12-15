@@ -221,10 +221,19 @@ Remote branch advertisements at original clone time remain unverified.
 
 ## Demo runner · 2026-12-15
 
-Both ./test/run_demo.sh and ./test/run_demo.sh --tests completed successfully.
+Both ./tests/run_demo.sh and ./tests/run_demo.sh --tests completed successfully.
 The second invocation passed 14/14 CTest cases and generated a different
 root certificate. OpenSSL verified the CA, listener, CSR and IP-bound leaf.
 Both clients retrieved the expected page with ML-KEM-512 and ECDHE P-256.
 The original artifacts/fwtpm NV checksum stayed unchanged across the rerun.
 The demo simulator exited with rc=0, released shared memory and left no
 running fwTPM process. Bash syntax, help and invalid-argument checks passed.
+
+## Timestamped demo logs · 2026-12-15
+
+The relocated tests/run_demo.sh --tests passed 14/14 followed by the live
+reference and curl checks in both modes. Compared the transcript with
+OpenSSL -noout -text for all three X.509 certificates, the DER CSR and
+the four standalone public key displays. All matched. The log was mode
+0600, ignored by Git and contained the supervisor shutdown and exit status
+0. No private-key PEM markers or secret environment assignments were found.

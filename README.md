@@ -7,13 +7,20 @@ No physical TPM, EST service, protobuf compiler or C++ build is required.
 
 ## One-command demo
 
-With the pinned submodules initialized, run the [Bash demo](test/run_demo.sh)
+With the pinned submodules initialized, run the [Bash demo](tests/run_demo.sh)
 from the project root. Use OpenSSL 3.5 or newer with ML-DSA support, flock,
 the build tools below and free loopback ports 18443 and 18444.
 
 ```sh
-./test/run_demo.sh
+./tests/run_demo.sh
 ```
+
+Each invocation prints verbose progress to the terminal and writes a
+private, Git-ignored `logs/<UTC timestamp>.log`. The transcript includes
+build output, TLS and curl diagnostics, the supervisor shutdown and exit
+status. OpenSSL displays the root, listener and device certificates, the
+device CSR and their public keys in `-noout -text` format. The runner
+does not export private keys or print authorization values.
 
 Add `--tests` to run the 14 POC tests first. Use `--no-curl` to skip the
 live curl comparison. The test suite has its own curl check. The runner

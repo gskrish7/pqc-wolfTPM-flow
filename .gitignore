@@ -3,3 +3,6 @@
 
 # Local editor recovery files
 /docs/.*.sw?
+
+# Local demo transcripts
+/logs/
