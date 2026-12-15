@@ -17,10 +17,20 @@ the build tools below and free loopback ports 18443 and 18444.
 
 Each invocation prints verbose progress to the terminal and writes a
 private, Git-ignored `logs/<UTC timestamp>.log`. The transcript includes
-build output, TLS and curl diagnostics, the supervisor shutdown and exit
+API requests and responses, TLS and curl diagnostics, the supervisor shutdown and exit
 status. OpenSSL displays the root, listener and device certificates, the
 device CSR and their public keys in `-noout -text` format. The runner
 does not export private keys or print authorization values.
+
+The runner suppresses successful build output and shows diagnostics on failure.
+It enables `PQC_CRYPTO_TRACE=1` for the live demo. Standalone apps default
+to tracing off. Look for wolfTPM wrapper and utility calls, wolfCrypt,
+wolfSSL TLS and X.509, and TPM 2.0 native commands. For example, a
+`wolfTPM2_CreateKey` call can enclose a native `TPM2_Create` exchange.
+Native entries report command codes, sizes and response status only.
+Application calls report return values or status without argument data.
+OpenSSL and curl entries describe CLI invocations and exit codes.
+The trace cannot see internal library calls such as EVP calls inside OpenSSL.
 
 Add `--tests` to run the 14 POC tests first. Use `--no-curl` to skip the
 live curl comparison. The test suite has its own curl check. The runner

@@ -164,14 +164,27 @@ static int curl_run(const char *curl, const char *server_path, const char *mode,
         _exit(127);
     }
     int result = finish(pid);
+    /* curl may exit on a TLS alert before the server flushes its TPM key.
+     * Give the server time to unwind. A client-side option failure can also
+     * leave it blocked in accept without any connection. */
     int status;
-    if (result && waitpid(server,&status,WNOHANG) == server)
-        status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-    else {
-        if (result)
+    if (result) {
+        pid_t ended = 0;
+        for (int i=0; i<100 && !ended; ++i) {
+            ended = waitpid(server,&status,WNOHANG);
+            if (!ended)
+                usleep(10000);
+        }
+        if (ended == server)
+            status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        else {
+            CHECK(ended == 0);
             kill(server,SIGTERM);
-        status = finish(server);
+            status = finish(server);
+        }
     }
+    else
+        status = finish(server);
     fprintf(stderr,"curl %s port=%d force=%d exit=%d server=%d\n",
         mode,direct ? 443 : 18444,force,result,status);
     CHECK(result != 127 && result >= 0 && (result || status == 0));

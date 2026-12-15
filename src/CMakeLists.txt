@@ -9,7 +9,7 @@ if(TARGET fwtpm_server)
 endif()
 
 if(POC_WITH_TPM AND UNIX)
-    target_sources(pqc_common PRIVATE common/lifecycle.c common/root.c common/identity.c common/issuance.c common/peer.c common/listener.c common/tls.c common/enroll.c)
+    target_sources(pqc_common PRIVATE common/api_trace.c common/tpm_trace.c common/lifecycle.c common/root.c common/identity.c common/issuance.c common/peer.c common/listener.c common/tls.c common/enroll.c)
     target_compile_definitions(pqc_common PRIVATE
         POC_ARTIFACTS="${POC_ARTIFACT_DIR}"
         POC_STATE="${POC_FWTPM_DIR}"

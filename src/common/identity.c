@@ -1,5 +1,4 @@
 #include "pqc/identity.h"
-#include <hal/tpm_io.h>
 #include <wolfssl/wolfcrypt/hmac.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -9,6 +8,7 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "pqc/api_trace.h"
 
 static int secret(const char *name, byte out[32])
 {
@@ -44,7 +44,9 @@ int pqc_identity_open(PqcIdentity *id, const char *role_env, byte *encoded, int 
     if (size < 0 || secret("PQC_PARENT_AUTH", secrets) ||
         secret(role_env, secrets + 32) || !memcmp(secrets, secrets+32, 32))
         goto done;
-    if (wolfTPM2_Init(&id->dev, TPM2_IoCb, NULL))
+    const char *role = !strcmp(role_env, "PQC_ROOT_AUTH") ? "root" :
+        !strcmp(role_env, "PQC_LISTENER_AUTH") ? "listener" : "device";
+    if (pqc_tpm_init(&id->dev, &id->trace, role))
         goto done;
     id->active = 1;
     /* A recreated primary can be given new auth. Bind both inputs to the

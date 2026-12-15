@@ -1,6 +1,6 @@
 #include "pqc/lifecycle.h"
 #include <wolftpm/tpm2_wrap.h>
-#include <hal/tpm_io.h>
+#include "pqc/tpm_trace.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -12,6 +12,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#include "pqc/api_trace.h"
 
 static int owner = -1;
 static pid_t child = -1;
@@ -161,7 +162,8 @@ int pqc_start(bool reset)
                 break;
             if (!probe) {
                 WOLFTPM2_DEV dev = {0};
-                int rc = wolfTPM2_Init(&dev, TPM2_IoCb, NULL);
+                PqcTpmTrace trace;
+                int rc = pqc_tpm_init(&dev, &trace, "probe");
                 if (!rc)
                     rc = wolfTPM2_Cleanup_ex(&dev, 0);
                 _exit(rc != 0);

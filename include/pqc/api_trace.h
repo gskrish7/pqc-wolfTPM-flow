@@ -1,0 +1,95 @@
+#ifndef PQC_API_TRACE_H
+#define PQC_API_TRACE_H
+
+/* Include after vendor headers in application translation units only.
+ * Each original expression runs once. No API arguments are formatted. */
+int pqc_trace_enabled(void);
+void pqc_trace_event(const char *, const char *, const char *, const char *, const char *);
+int pqc_trace_int(const char *, const char *, const char *, int);
+void *pqc_trace_pointer(const char *, const char *, const char *, void *);
+const char *pqc_trace_string(const char *, const char *, const char *, const char *);
+
+#define PQC_CALL(kind, family, fn, ...) \
+    (pqc_trace_enabled() ? \
+        (pqc_trace_event(family, #fn, __func__, "REQUEST", ""), \
+         pqc_trace_##kind(family, #fn, __func__, fn(__VA_ARGS__))) : fn(__VA_ARGS__))
+#define PQC_VOID(family, fn, ...) \
+    (pqc_trace_enabled() ? \
+        (pqc_trace_event(family, #fn, __func__, "REQUEST", ""), fn(__VA_ARGS__), \
+         pqc_trace_event(family, #fn, __func__, "RESPONSE", " done")) : fn(__VA_ARGS__))
+#define TPM2_ForceZero(...) PQC_VOID("wolfTPM utility", TPM2_ForceZero, __VA_ARGS__)
+#define wc_CertPemToDer(...) PQC_CALL(int, "wolfCrypt", wc_CertPemToDer, __VA_ARGS__)
+#define wc_ConstantCompare(...) PQC_CALL(int, "wolfCrypt", wc_ConstantCompare, __VA_ARGS__)
+#define wc_DerToPem(...) PQC_CALL(int, "wolfCrypt", wc_DerToPem, __VA_ARGS__)
+#define wc_FreeDecodedCert(...) PQC_VOID("wolfCrypt", wc_FreeDecodedCert, __VA_ARGS__)
+#define wc_FreeRng(...) PQC_CALL(int, "wolfCrypt", wc_FreeRng, __VA_ARGS__)
+#define wc_GetDateAsCalendarTime(...) PQC_CALL(int, "wolfCrypt", wc_GetDateAsCalendarTime, __VA_ARGS__)
+#define wc_GetDateInfo(...) PQC_CALL(int, "wolfCrypt", wc_GetDateInfo, __VA_ARGS__)
+#define wc_HKDF(...) PQC_CALL(int, "wolfCrypt", wc_HKDF, __VA_ARGS__)
+#define wc_InitCert(...) PQC_CALL(int, "wolfCrypt", wc_InitCert, __VA_ARGS__)
+#define wc_InitDecodedCert(...) PQC_VOID("wolfCrypt", wc_InitDecodedCert, __VA_ARGS__)
+#define wc_InitRng(...) PQC_CALL(int, "wolfCrypt", wc_InitRng, __VA_ARGS__)
+#define wc_MakeCertReq_ex(...) PQC_CALL(int, "wolfCrypt", wc_MakeCertReq_ex, __VA_ARGS__)
+#define wc_MakeCert_ex(...) PQC_CALL(int, "wolfCrypt", wc_MakeCert_ex, __VA_ARGS__)
+#define wc_MlDsaKey_Free(...) PQC_VOID("wolfCrypt", wc_MlDsaKey_Free, __VA_ARGS__)
+#define wc_MlDsaKey_ImportPubRaw(...) PQC_CALL(int, "wolfCrypt", wc_MlDsaKey_ImportPubRaw, __VA_ARGS__)
+#define wc_MlDsaKey_Init(...) PQC_CALL(int, "wolfCrypt", wc_MlDsaKey_Init, __VA_ARGS__)
+#define wc_MlDsaKey_SetParams(...) PQC_CALL(int, "wolfCrypt", wc_MlDsaKey_SetParams, __VA_ARGS__)
+#define wc_MlDsaKey_VerifyCtx(...) PQC_CALL(int, "wolfCrypt", wc_MlDsaKey_VerifyCtx, __VA_ARGS__)
+#define wc_ParseCert(...) PQC_CALL(int, "wolfCrypt", wc_ParseCert, __VA_ARGS__)
+#define wc_SetAltNamesFromList(...) PQC_CALL(int, "wolfCrypt", wc_SetAltNamesFromList, __VA_ARGS__)
+#define wc_SetExtKeyUsage(...) PQC_CALL(int, "wolfCrypt", wc_SetExtKeyUsage, __VA_ARGS__)
+#define wc_SetIssuerBuffer(...) PQC_CALL(int, "wolfCrypt", wc_SetIssuerBuffer, __VA_ARGS__)
+#define wc_SetKeyUsage(...) PQC_CALL(int, "wolfCrypt", wc_SetKeyUsage, __VA_ARGS__)
+#define wc_SignCert_ex(...) PQC_CALL(int, "wolfCrypt", wc_SignCert_ex, __VA_ARGS__)
+#define wolfSSL_CTX_SetDevId(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_CTX_SetDevId, __VA_ARGS__)
+#define wolfSSL_CTX_free(...) PQC_VOID("wolfSSL TLS", wolfSSL_CTX_free, __VA_ARGS__)
+#define wolfSSL_CTX_load_verify_buffer(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_CTX_load_verify_buffer, __VA_ARGS__)
+#define wolfSSL_CTX_new(...) PQC_CALL(pointer, "wolfSSL TLS", wolfSSL_CTX_new, __VA_ARGS__)
+#define wolfSSL_CTX_set_groups(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_CTX_set_groups, __VA_ARGS__)
+#define wolfSSL_CTX_set_verify(...) PQC_VOID("wolfSSL TLS", wolfSSL_CTX_set_verify, __VA_ARGS__)
+#define wolfSSL_CTX_use_PrivateKey_Id(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_CTX_use_PrivateKey_Id, __VA_ARGS__)
+#define wolfSSL_CTX_use_certificate_buffer(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_CTX_use_certificate_buffer, __VA_ARGS__)
+#define wolfSSL_CertManagerFree(...) PQC_VOID("wolfSSL X.509", wolfSSL_CertManagerFree, __VA_ARGS__)
+#define wolfSSL_CertManagerLoadCABuffer(...) PQC_CALL(int, "wolfSSL X.509", wolfSSL_CertManagerLoadCABuffer, __VA_ARGS__)
+#define wolfSSL_CertManagerNew(...) PQC_CALL(pointer, "wolfSSL X.509", wolfSSL_CertManagerNew, __VA_ARGS__)
+#define wolfSSL_CertManagerVerifyBuffer(...) PQC_CALL(int, "wolfSSL X.509", wolfSSL_CertManagerVerifyBuffer, __VA_ARGS__)
+#define wolfSSL_UseKeyShare(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_UseKeyShare, __VA_ARGS__)
+#define wolfSSL_accept(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_accept, __VA_ARGS__)
+#define wolfSSL_check_domain_name(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_check_domain_name, __VA_ARGS__)
+#define wolfSSL_check_ip_address(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_check_ip_address, __VA_ARGS__)
+#define wolfSSL_connect(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_connect, __VA_ARGS__)
+#define wolfSSL_free(...) PQC_VOID("wolfSSL TLS", wolfSSL_free, __VA_ARGS__)
+#define wolfSSL_get_chain_cert(...) PQC_CALL(pointer, "wolfSSL TLS", wolfSSL_get_chain_cert, __VA_ARGS__)
+#define wolfSSL_get_chain_count(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_get_chain_count, __VA_ARGS__)
+#define wolfSSL_get_chain_length(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_get_chain_length, __VA_ARGS__)
+#define wolfSSL_get_cipher(...) PQC_CALL(string, "wolfSSL TLS", wolfSSL_get_cipher, __VA_ARGS__)
+#define wolfSSL_get_curve_name(...) PQC_CALL(string, "wolfSSL TLS", wolfSSL_get_curve_name, __VA_ARGS__)
+#define wolfSSL_get_error(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_get_error, __VA_ARGS__)
+#define wolfSSL_get_peer_chain(...) PQC_CALL(pointer, "wolfSSL TLS", wolfSSL_get_peer_chain, __VA_ARGS__)
+#define wolfSSL_get_version(...) PQC_CALL(string, "wolfSSL TLS", wolfSSL_get_version, __VA_ARGS__)
+#define wolfSSL_new(...) PQC_CALL(pointer, "wolfSSL TLS", wolfSSL_new, __VA_ARGS__)
+#define wolfSSL_read(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_read, __VA_ARGS__)
+#define wolfSSL_set_fd(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_set_fd, __VA_ARGS__)
+#define wolfSSL_set_groups(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_set_groups, __VA_ARGS__)
+#define wolfSSL_shutdown(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_shutdown, __VA_ARGS__)
+#define wolfSSL_write(...) PQC_CALL(int, "wolfSSL TLS", wolfSSL_write, __VA_ARGS__)
+#define wolfTLSv1_3_client_method(...) PQC_CALL(pointer, "wolfSSL TLS", wolfTLSv1_3_client_method, __VA_ARGS__)
+#define wolfTLSv1_3_server_method(...) PQC_CALL(pointer, "wolfSSL TLS", wolfTLSv1_3_server_method, __VA_ARGS__)
+#define wolfTPM2_Cleanup_ex(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_Cleanup_ex, __VA_ARGS__)
+#define wolfTPM2_ClearCryptoDevCb(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_ClearCryptoDevCb, __VA_ARGS__)
+#define wolfTPM2_CreateKey(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_CreateKey, __VA_ARGS__)
+#define wolfTPM2_CreatePrimaryKey(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_CreatePrimaryKey, __VA_ARGS__)
+#define wolfTPM2_CryptoDevCb(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_CryptoDevCb, __VA_ARGS__)
+#define wolfTPM2_GetKeyBlobAsBuffer(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_GetKeyBlobAsBuffer, __VA_ARGS__)
+#define wolfTPM2_GetKeyTemplate_ECC_SRK(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_GetKeyTemplate_ECC_SRK, __VA_ARGS__)
+#define wolfTPM2_GetKeyTemplate_MLDSA(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_GetKeyTemplate_MLDSA, __VA_ARGS__)
+#define wolfTPM2_GetRandom(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_GetRandom, __VA_ARGS__)
+#define wolfTPM2_Init(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_Init, __VA_ARGS__)
+#define wolfTPM2_LoadKey(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_LoadKey, __VA_ARGS__)
+#define wolfTPM2_SetCryptoDevCb(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_SetCryptoDevCb, __VA_ARGS__)
+#define wolfTPM2_SetKeyBlobFromBuffer(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_SetKeyBlobFromBuffer, __VA_ARGS__)
+#define wolfTPM2_SignSequenceComplete(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_SignSequenceComplete, __VA_ARGS__)
+#define wolfTPM2_SignSequenceStart(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_SignSequenceStart, __VA_ARGS__)
+#define wolfTPM2_UnloadHandle(...) PQC_CALL(int, "wolfTPM wrapper", wolfTPM2_UnloadHandle, __VA_ARGS__)
+#endif

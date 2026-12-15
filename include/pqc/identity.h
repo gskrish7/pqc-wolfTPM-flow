@@ -1,8 +1,9 @@
 #ifndef PQC_IDENTITY_H
 #define PQC_IDENTITY_H
-#include <wolftpm/tpm2_wrap.h>
+#include "pqc/tpm_trace.h"
 typedef struct {
     WOLFTPM2_DEV dev;
+    PqcTpmTrace trace;
     WOLFTPM2_KEYBLOB blob;
     int active;
     int loaded;

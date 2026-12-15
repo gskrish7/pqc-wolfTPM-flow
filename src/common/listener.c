@@ -4,6 +4,7 @@
 #include "pqc/peer.h"
 #include <wolfssl/wolfcrypt/asn_public.h>
 #include <unistd.h>
+#include "pqc/api_trace.h"
 
 int pqc_anchor(byte *der, int capacity)
 {

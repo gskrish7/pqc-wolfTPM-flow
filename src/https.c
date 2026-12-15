@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "pqc/api_trace.h"
 
 #ifdef PQC_SERVER
 static const char get[] = "GET /index.html HTTP/1.1\r\n";

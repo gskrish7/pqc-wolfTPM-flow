@@ -4,6 +4,7 @@
 #include <wolfssl/wolfcrypt/asn.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include "pqc/api_trace.h"
 
 static int read_time(const byte *data, int length, time_t *out)
 {

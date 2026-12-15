@@ -1,5 +1,15 @@
 # Test report
 
+## API logging · 2026-12-15
+
+An initial 13/14 run exposed a curl retry race during server cleanup.
+With bounded shutdown waiting, M8 passed four consecutive runs.
+After buffering curl diagnostics, `./tests/run_demo.sh --tests` passed
+14/14 and exited 0. In logs/20261215T013139.028687703Z.log, counts
+matched by trace prefix and operation for 1,114 requests and responses.
+Checks found no CMake progress, PRIVATE KEY, fixture-only or _AUTH= markers.
+These checks cover this run only.
+
 ## M0 baseline, 2026-12-14
 
 Inspection of the working tree on a4e6e04 with staged pins and untracked

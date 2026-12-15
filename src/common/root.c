@@ -4,6 +4,7 @@
 #include <wolfssl/wolfcrypt/cryptocb.h>
 #include <wolfssl/wolfcrypt/wc_mldsa.h>
 #include <string.h>
+#include "pqc/api_trace.h"
 
 typedef struct {
     TpmCryptoDevCtx tpm;

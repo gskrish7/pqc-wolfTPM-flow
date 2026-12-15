@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "pqc/api_trace.h"
 
 int pqc_issuer_open(PqcIssuer *issuer)
 {

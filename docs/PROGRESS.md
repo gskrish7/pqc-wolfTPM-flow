@@ -1,5 +1,15 @@
 # Session handoff · 2026-12-15
 
+## Demo tracing after 1506127
+
+M0–M10 remain complete. Updated tests/run_demo.sh, tests/network_test.c,
+include/pqc and src tracing and call sites, README and test report.
+The first regression run failed during curl retry cleanup. After allowing
+server shutdown and separating curl diagnostics, all 14 tests and the live
+demo passed. No pending fix. To reproduce, run `./tests/run_demo.sh --tests`
+and inspect the newest logs/*.log for paired calls by family and process.
+External CLI internals remain outside trace coverage.
+
 **M0 through M10 are implemented and validated locally.** No pending
 implementation step or approval. No pushes. Use git log -14 --oneline for
 the checkpoints. M10 is 87a4fd4. The approved design

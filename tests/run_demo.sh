@@ -60,6 +60,7 @@ done
 mkdir -p "$build"
 exec 9<"$build"
 flock -n 9 || die 'Another demo is running'
+unset PQC_CRYPTO_TRACE
 unset PQC_PARENT_AUTH PQC_ROOT_AUTH PQC_DEVICE_AUTH PQC_LISTENER_AUTH
 unset PQC_DEMO_PASSWORD PQC_DEMO_USER
 unset parent root_auth listener device password
@@ -117,28 +118,57 @@ finish_server() {
 start_https() {
     : >"$server_log"
     PQC_PARENT_AUTH=$parent PQC_DEVICE_AUTH=$device \
-        "$bin/https-server" --key-exchange "$1" >"$server_log" 2>&1 &
+        "$bin/https-server" --key-exchange "$1" >"$server_log" &
     server_pid=$!
     wait_ready "$server_pid" "$server_log" 'Listening on loopback'
 }
 
-step '1/6  Build pinned C dependencies and applications'
+# Trace only the tool and subcommand. stdout may be a pipe or a secret.
+trace_tool() {
+    local family=$1 operation=$2 rc=0
+    shift 2
+    printf '[%s shell=%s] REQUEST %s\n' "$family" "$BASHPID" "$operation" >&2
+    if [[ $1 == curl ]]; then curl_command "${@:2}" || rc=$?; else command "$@" || rc=$?; fi
+    printf '[%s shell=%s] RESPONSE %s exit=%d\n' "$family" "$BASHPID" "$operation" "$rc" >&2
+    return "$rc"
+}
+openssl() { trace_tool 'OpenSSL CLI' "openssl $1" openssl "$@"; }
+curl_command() {
+    local rc=0
+    curl "$@" 2>"$build/curl.stderr" || rc=$?
+    cat "$build/curl.stderr" >&2
+    return "$rc"
+}
+run_curl() { trace_tool "curl CLI" curl curl "$@"; }
+
+step '1/6  Prepare demo applications'
 openssl version
 for path in external/wolfTPM/CMakeLists.txt external/wolfssl/CMakeLists.txt external/nanopb/src/pb_common.c; do
     [[ -f $path ]] || die 'Initialize missing pins with git submodule update --init --depth 1'
 done
-cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Debug \
+# Keep build chatter out of the transcript. Surface diagnostics only on failure.
+quiet_build() {
+    local output
+    if ! output=$("$@" 2>&1); then
+        printf '%s\n' "$output" | tail -40 >&2
+        die 'Build failed'
+    fi
+}
+quiet_build cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Debug \
     -DPOC_ARTIFACT_DIR="$state" -DPOC_FWTPM_DIR="$state/fwtpm" \
     -DPOC_WITH_TPM=ON -DPOC_BUILD_TESTS=ON
-cmake --build "$build" --parallel 6
+quiet_build cmake --build "$build" --parallel 6
 if ((tests)); then
     ctest --test-dir "$build" --output-on-failure --no-tests=error -L '^M'
 fi
 
+export PQC_CRYPTO_TRACE=1
+printf 'Tracing application API calls and native TPM headers (no payloads).\n'
 step '2/6  Start a fresh project-owned fwTPM'
 "$bin/pqc-env" --clean-artifacts
 : >"$build/simulator.log"
-coproc SUPERVISOR { exec "$bin/pqc-env" --reset-fwtpm >"$build/simulator.log" 2>&1; }
+# Send the probe's stderr to the live transcript, leaving readiness on stdout.
+coproc SUPERVISOR { exec "$bin/pqc-env" --reset-fwtpm >"$build/simulator.log"; }
 env_pid=$SUPERVISOR_PID
 wait_ready "$env_pid" "$build/simulator.log" 'fwTPM ready'
 printf 'State directory: %s\n' "$state"
@@ -168,7 +198,7 @@ openssl req -inform DER -in "$device_dir/device.csr.der" -noout -pubkey |
     openssl pkey -pubin -noout -text
 : >"$server_log"
 PQC_PARENT_AUTH=$parent PQC_ROOT_AUTH=$root_auth PQC_LISTENER_AUTH=$listener \
-    PQC_DEMO_PASSWORD=$password "$bin/enrollment-server" >"$server_log" 2>&1 &
+    PQC_DEMO_PASSWORD=$password "$bin/enrollment-server" >"$server_log" &
 server_pid=$!
 wait_ready "$server_pid" "$server_log" 'Listening on loopback'
 PQC_PARENT_AUTH=$parent PQC_DEVICE_AUTH=$device PQC_DEMO_PASSWORD=$password \
@@ -191,13 +221,13 @@ done
 step '6/6  Compare installed curl against the same servers'
 curl_result=skipped
 if ((curl_demo)) && command -v curl >/dev/null; then
-    curl -q -V
+    run_curl -q -V
     curl_result=passed
     for mode in ml-kem-512 ecdhe; do
         curves=()
         if [[ $mode == ml-kem-512 ]]; then curves=(--curves MLKEM512); fi
         start_https "$mode"
-        if curl -q -vfsS --noproxy '*' --max-time 10 --cacert "$ca" \
+        if run_curl -q -vfsS --noproxy '*' --max-time 10 --cacert "$ca" \
             --connect-to "127.0.0.1:443:127.0.0.1:$PQC_HTTPS_PORT" \
             "${curves[@]}" https://127.0.0.1/index.html -o "$build/curl.html"; then
             finish_server
