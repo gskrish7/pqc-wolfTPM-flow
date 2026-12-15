@@ -218,3 +218,13 @@ and lifecycle sentinel tests passed. All three submodules and the fresh
 checkout were clean after moving the supplied preset copy into ignored
 build output. This proves reproducibility from available Git objects.
 Remote branch advertisements at original clone time remain unverified.
+
+## Demo runner · 2026-12-15
+
+Both ./test/run_demo.sh and ./test/run_demo.sh --tests completed successfully.
+The second invocation passed 14/14 CTest cases and generated a different
+root certificate. OpenSSL verified the CA, listener, CSR and IP-bound leaf.
+Both clients retrieved the expected page with ML-KEM-512 and ECDHE P-256.
+The original artifacts/fwtpm NV checksum stayed unchanged across the rerun.
+The demo simulator exited with rc=0, released shared memory and left no
+running fwTPM process. Bash syntax, help and invalid-argument checks passed.

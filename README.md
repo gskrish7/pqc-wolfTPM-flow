@@ -5,6 +5,27 @@ over TLS and HTTPS with either standalone ML-KEM-512 or ECDHE P-256.
 The TPM is wolfTPM's local software fwTPM. All servers bind to IPv4 loopback.
 No physical TPM, EST service, protobuf compiler or C++ build is required.
 
+## One-command demo
+
+With the pinned submodules initialized, run the [Bash demo](test/run_demo.sh)
+from the project root. Use OpenSSL 3.5 or newer with ML-DSA support, flock,
+the build tools below and free loopback ports 18443 and 18444.
+
+```sh
+./test/run_demo.sh
+```
+
+Add `--tests` to run the 14 POC tests first. Use `--no-curl` to skip the
+live curl comparison. The test suite has its own curl check. The runner
+builds the binaries, creates a fresh fwTPM and CA, enrolls the device,
+verifies both HTTPS modes and stops the processes it launched. A curl
+failure is reported separately from the mandatory wolfSSL client checks.
+
+**Each run replaces the demo identities and TPM state in build/run-demo/state.**
+The script leaves public certificates and protected blobs there for inspection.
+It discards its randomly generated authorization secrets when it exits.
+Use the manual flow below to reuse an identity. The demo never resets artifacts/.
+
 ## Build and run the full demonstration
 
 Use Git, a C11 compiler, GNU Make and CMake 3.28 or newer for the commands

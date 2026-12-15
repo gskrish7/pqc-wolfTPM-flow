@@ -1,8 +1,8 @@
 # Session handoff · 2026-12-15
 
 **M0 through M10 are implemented and validated locally.** No pending
-implementation step or approval. No pushes. Use git log -13 --oneline for
-the checkpoints. The latest checkpoint covers M10. The approved design
+implementation step or approval. No pushes. Use git log -14 --oneline for
+the checkpoints. M10 is 87a4fd4. The approved design
 uses nanopb over TLS, a separate TPM-backed enrollment listener issued by
 pki-root, and option A (distinct environment-provided authorization secrets).
 
@@ -43,3 +43,10 @@ this host. Default group negotiation failed with curl exit 35. Binding
 has an upstream nanopb unused-variable warning. Historical upstream branch
 advertisements were unavailable. See [feasibility](../FEASIBILITY_REPORT.md)
 and the [security review](ARCHITECTURE.md) for scope and residual risks.
+
+## Post-M10 demo runner
+
+Added test/run_demo.sh and updated README, this handoff and TEST_REPORT.
+Use ./test/run_demo.sh for a live run or ./test/run_demo.sh --tests for
+the suite and demo. Both passed. Keep build/run-demo/state reserved for
+the runner. Its disposable credentials cannot be recovered after exit.
