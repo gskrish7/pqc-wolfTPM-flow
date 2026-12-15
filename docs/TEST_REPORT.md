@@ -203,3 +203,18 @@ No sanitizer diagnostics or fixture password or username appeared in its
 CTest log. Negative checks include truncated DER, interrupted .pending files,
 credential errors, oversized frames, stale keys and corrupted signatures.
 Hardware performance and production assurance cannot be inferred.
+
+## M10 · 2026-12-15
+
+Reproduced from an empty local checkout at 97fe554 using the M10 presets
+and all three recorded gitlinks from local Git objects. No dependency
+downloads. Linux WSL2, GCC 15.2.0, CMake 4.2.3, GNU Make. Debug and Release
+each passed 3/3 and isolated passed 14/14 with the two upstream tests
+intentionally excluded. The fresh build repeated the M8 curl matrix,
+including default ML-KEM selection failure and explicit MLKEM512 success.
+The selected wolfSSL TLS, callback, certificate, PQC and wolfTPM feature
+cache entries matched the development tree. The missing-dependency check
+and lifecycle sentinel tests passed. All three submodules and the fresh
+checkout were clean after moving the supplied preset copy into ignored
+build output. This proves reproducibility from available Git objects.
+Remote branch advertisements at original clone time remain unverified.

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {"major": 3, "minor": 22, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "debug",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/Debug",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "POC_BUILD_TESTS": "ON", "POC_WITH_TPM": "ON"}
+    },
+    {
+      "name": "release",
+      "inherits": "debug",
+      "binaryDir": "${sourceDir}/build/Release",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    },
+    {
+      "name": "isolated",
+      "inherits": "debug",
+      "binaryDir": "${sourceDir}/build/lifecycle",
+      "cacheVariables": {
+        "POC_ARTIFACT_DIR": "${sourceDir}/build/lifecycle/state",
+        "POC_FWTPM_DIR": "${sourceDir}/build/lifecycle/state/fwtpm"
+      }
+    },
+    {
+      "name": "sanitize",
+      "inherits": "debug",
+      "binaryDir": "${sourceDir}/build/sanitize",
+      "cacheVariables": {
+        "POC_SANITIZE": "ON",
+        "POC_ARTIFACT_DIR": "${sourceDir}/build/sanitize/state",
+        "POC_FWTPM_DIR": "${sourceDir}/build/sanitize/state/fwtpm"
+      }
+    }
+  ],
+  "buildPresets": [
+    {"name":"debug","configurePreset":"debug","jobs":6},
+    {"name":"release","configurePreset":"release","jobs":6},
+    {"name":"isolated","configurePreset":"isolated","jobs":6},
+    {"name":"sanitize","configurePreset":"sanitize","jobs":6}
+  ],
+  "testPresets": [
+    {"name":"debug","configurePreset":"debug","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"release","configurePreset":"release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"isolated","configurePreset":"isolated","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"sanitize","configurePreset":"sanitize","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}}
+  ]
+}

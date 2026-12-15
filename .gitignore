@@ -1,2 +1,5 @@
 /build/
 /artifacts/
+
+# Local editor recovery files
+/docs/.*.sw?

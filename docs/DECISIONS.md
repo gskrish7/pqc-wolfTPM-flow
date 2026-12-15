@@ -12,7 +12,7 @@ recommendations authorize no changes.
 | Protected signing, required | Example CA is software and primary recreation risks identity reuse. Wrong callback may bypass TPM. | Test protected, authorized per-role objects and fail closed. Ask before any workaround. |
 | Enrollment policy, required | A valid CSR can request somebody else's SAN. Demo credentials may be known. | Restrict accounts to allowed names, reject escalation, override demo secrets via environment and redact logs. No approval. |
 | Bounded protobuf, codec tested | Original decoder required explicit zero result and empty diagnostic even though proto3 encoders may omit defaults. Failure responses could carry certificate bytes. | M1b accepts omitted proto3 defaults and rejects contradictory results. See schema. No protocol expansion. |
-| Independent exchanges, required | Hybrid negotiation or an ordinary certificate can create false positives. | Test standalone group 512 and ECDHE separately with ML-DSA-44. P-256 proposed for ECDHE. Algorithm changes require approval. |
+| Independent exchanges, required | Hybrid negotiation or an ordinary certificate can create false positives. | Test standalone group 512 and ECDHE separately with ML-DSA-44. P-256 selected for ECDHE. Algorithm changes require approval. |
 | Installed curl, agreed | Backend capability and trust errors can differ. | Capture actual errors and use wolfSSL client as reference. Custom curl needs approval. |
 
 ## M2 lifecycle

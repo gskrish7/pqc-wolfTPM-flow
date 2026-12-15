@@ -1,7 +1,6 @@
-# Target architecture
+# Architecture
 
-M1a builds the dependencies and codec. Application roles remain pending. The following describes the
-approved nanopb baseline with approved local bootstrap.
+The five C applications share TPM, PKI, enrollment and TLS code. The following flow uses the approved local bootstrap.
 
 1. CMake builds pinned wolfSSL including wolfCrypt, wolfTPM, the separate
    fwTPM process and nanopb C runtime. Shared C code owns TPM sessions,

@@ -1,13 +1,45 @@
 # Session handoff · 2026-12-15
 
-Completed M0 be5fb86, M1a 47ffbd3, M1b afe899e, M2 ba58e41, M3 2188189, M4 6b824d4 M5a 381736e M6 d506236 M5b df53307 M7 7a22902 M8 eed520e and M9.
-User confirmed nanopb over TLS, a separate TPM-backed listener certificate
-issued by pki-root and option A (environment-only parent and role secrets).
-Local checkpoints only. Keep existing artifacts/fwtpm intact.
+**M0 through M10 are implemented and validated locally.** No pending
+implementation step or approval. No pushes. Use git log -13 --oneline for
+the checkpoints. The latest checkpoint covers M10. The approved design
+uses nanopb over TLS, a separate TPM-backed enrollment listener issued by
+pki-root, and option A (distinct environment-provided authorization secrets).
 
-M9 added tests/timing.c, CMake sanitizer support, malformed request and
-interrupted write tests, timing results and a threat review. The full
-sanitizer suite passed 14/14 and zero transient handles remained. See
-TEST_REPORT.md for curl and timing details. Preserve local editor swap files.
-Next M10 adds README and CMake presets and verifies a separate checkout
-against the locally available pins. Use isolated state and loopback access.
+| Checkpoint | Scope |
+|---|---|
+| M0 be5fb86 | Requirements, feasibility and plan |
+| M1a 47ffbd3, M1b afe899e | Pinned C builds and bounded wire protocol |
+| M2 ba58e41 | Isolated lifecycle, cleanup and reset |
+| M3 2188189, M4 6b824d4 | TPM-backed root and CSR |
+| M5a 381736e, M6 d506236, M5b df53307 | Policy, peer validation, online enrollment |
+| M7 7a22902, M8 eed520e | Authenticated HTTPS, repeatability and curl |
+| M9 97fe554 | Sanitizers, threat review and timing |
+| M10 | README, presets, project index, ignore rules, evidence and handoff |
+
+## Resume without rebuilding dependencies
+
+1. Run git status -sb and git submodule status. Preserve user changes,
+   editor recovery files and existing artifacts/fwtpm. Read [decisions](DECISIONS.md)
+   and the affected [milestone](MILESTONES.md) before making changes.
+2. Reuse build/lifecycle. If absent run cmake --preset isolated. Build with
+   cmake --build --preset isolated and use ctest --preset isolated -L M7
+   for HTTPS or substitute the active label. The complete run is
+   ctest --preset isolated. It requires loopback and resets only the
+   disposable fixture. Keep suites serial. See [README](../README.md)
+   for manual CLI commands and other presets.
+3. Update [test evidence](TEST_REPORT.md) and this file after further work.
+   Stage explicit project files only. The sandbox can require separate
+   permission for local Git metadata and sockets.
+
+## Evidence and limitations
+
+Debug and Release passed 3/3 each. Isolated and ASan/UBSan passed 14/14
+each. Fresh local checkout reproduced Debug, Release and isolated results.
+The standalone ML-KEM and P-256 reference handshakes both passed with
+TPM ML-DSA-44. curl requires --curves MLKEM512 for standalone ML-KEM on
+this host. Default group negotiation failed with curl exit 35. Binding
+443 was denied, so the test used --connect-to with port 18444. Release
+has an upstream nanopb unused-variable warning. Historical upstream branch
+advertisements were unavailable. See [feasibility](../FEASIBILITY_REPORT.md)
+and the [security review](ARCHITECTURE.md) for scope and residual risks.
