@@ -8,6 +8,12 @@ option(POC_WITH_TPM "Build against the project fwTPM and wolfTPM" ON)
 option(POC_BUILD_TESTS "Build POC unit tests" ON)
 option(POC_BUILD_DEPS_TESTS "Build upstream dependency test suites" OFF)
 
+option(POC_SANITIZE "Instrument POC and pinned dependencies with ASan and UBSan" OFF)
+if(POC_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+    add_link_options(-fsanitize=address,undefined "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-no-pie>")
+endif()
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)

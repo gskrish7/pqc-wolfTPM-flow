@@ -180,3 +180,26 @@ Both successes reported verified TLSv1.3, TLS_AES_256_GCM_SHA384 and
 id-ml-dsa-44 with corresponding TPM callback evidence. Default group
 selection is the limitation. The installed backend supports both modes
 explicitly. A custom wolfSSL curl build was unnecessary and was not attempted.
+
+## M9 · 2026-12-15
+
+Linux x86_64 WSL2, Ryzen AI 7 350, Debug, pinned local fwTPM. The timing
+fixture uses CLOCK_MONOTONIC and 20 observations per operation. Median is
+the midpoint of observations 10 and 11. The nearest-rank p95 is observation
+19 after sorting. M8 covers clean resets and warm reuse. These timings
+use a running simulator and fresh full handshakes without resumption.
+
+| Operation | Median ms | p95 ms |
+|---|---:|---:|
+| TPM open, storage parent, ML-DSA-44 child creation and load | 14.812 | 15.974 |
+| Account policy, proof verification and TPM issuance | 14.472 | 15.565 |
+| P-256 client connect, TLS and peer checks | 16.309 | 17.173 |
+| Standalone ML-KEM-512 client connect, TLS and peer checks | 11.890 | 13.039 |
+
+After repeated issuance and 40 HTTPS handshakes, wolfTPM2_GetHandles
+returned zero transient handles. The sanitizer build instrumented the
+application and dependency builds with ASan and UBSan. All 14 tests passed.
+No sanitizer diagnostics or fixture password or username appeared in its
+CTest log. Negative checks include truncated DER, interrupted .pending files,
+credential errors, oversized frames, stale keys and corrupted signatures.
+Hardware performance and production assurance cannot be inferred.

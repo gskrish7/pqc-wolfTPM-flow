@@ -56,6 +56,14 @@ static int run(const char *blob, const char *public_path)
     CHECK(invoke(parent, child) == 1);
     CHECK(access(public_path, F_OK) && errno == ENOENT);
     CHECK(!unlink(blob));
+    char pending[128];
+    snprintf(pending,sizeof(pending),"%s/.pending",
+        !strcmp(role,"PQC_DEVICE_AUTH") ? "enrollment-client" : "pki-root");
+    partial = fopen(pending,"wx");
+    CHECK(partial && !fclose(partial));
+    CHECK(invoke(parent,child) == 1);
+    CHECK(access(public_path,F_OK) && errno == ENOENT);
+    CHECK(!unlink(pending));
     CHECK(!invoke(parent, child));
     struct stat a,b;
     CHECK(!stat(blob, &a) && (a.st_mode & 0777) == 0600);

@@ -127,3 +127,24 @@ before accepting a connection. Start the enrollment listener first.
 The HTTP demo handles only GET /index.html and the reference client compares
 the response to the local page. The server reports the actual signing
 callback and the client checks the handshake and the negotiated group.
+
+## M9 security review
+
+The POC trusts its host, local provisioning channel, executable paths,
+dependency pins, environment and dedicated working directories. A privileged
+or same-user adversary can inspect process memory or simulator storage.
+Neither fwTPM nor local callback logs establish hardware protection. A
+compromised enrollment process has online root signing authority. A real
+deployment would need separate issuer controls, audit protection and key
+rotation. Default demo passwords are public. Restrict the listeners to
+loopback and change demo credentials outside tests.
+
+Treat certs, frames, CSRs, service names and passwords as untrusted inputs.
+Bounds, SAN checks, exact request policy, TPM authorization and signature
+checks cover the tested negative cases. Access to a valid account permits
+repeat issuance for its assigned profile. There is no revocation, throttling,
+replay database, multi-user isolation or continuous monitoring. Single-use
+listeners have limited availability and socket timeouts do not impose a
+whole-session deadline. The supervisor assumes cooperating local clients.
+Quiesce clients before cleanup or reset. A crash can leave files requiring
+inspection. Never point an isolated test configuration at live identities.

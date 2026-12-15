@@ -229,11 +229,22 @@ static int integration(char **argv, int curl_enabled)
     return 0;
 }
 
+int timing(const char *, pid_t (*)(const char *,const char *), int (*)(pid_t));
+
+static int benchmark(char **argv)
+{
+    CHECK(!setenv("PQC_HTTPS_PORT","18444",1));
+    pid_t server = start_server(argv[2],NULL);
+    CHECK(server > 0 && !call(argv[3],NULL,NULL) && !finish(server));
+    return timing(argv[4],start_server,finish);
+}
+
 int main(int argc, char **argv)
 {
     CHECK((argc == 4 || argc == 7 || argc == 8) && !pqc_claim());
     int rc = setup(argv) || (argc == 4 ? test_exchange(argv) :
-        argc == 7 ? https(argv) : integration(argv,strcmp(argv[7],"no-curl")));
+        argc == 7 ? https(argv) : !strcmp(argv[7],"timing") ? benchmark(argv) :
+        integration(argv,strcmp(argv[7],"no-curl")));
     if (pqc_clean())
         rc = 1;
     pqc_release();
